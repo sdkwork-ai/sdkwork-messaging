@@ -516,17 +516,19 @@ async function retrieveSmsSendRecord(recordId: string): Promise<MessagingSendRec
 async function redispatchEmailSendRecord(
   recordId: string,
 ): Promise<MessagingOutboundMessage> {
-  return messagingBackendSdkClient().messaging.emailSendRecords.create(recordId, {
+  const response = await messagingBackendSdkClient().messaging.emailSendRecords.create(recordId, {
     idempotencyKey: nextIdempotencyKey(),
   });
+  return response.item;
 }
 
 async function redispatchSmsSendRecord(
   recordId: string,
 ): Promise<MessagingOutboundMessage> {
-  return messagingBackendSdkClient().messaging.smsSendRecords.create(recordId, {
+  const response = await messagingBackendSdkClient().messaging.smsSendRecords.create(recordId, {
     idempotencyKey: nextIdempotencyKey(),
   });
+  return response.item;
 }
 
 // ---------------------------------------------------------------- dashboard
