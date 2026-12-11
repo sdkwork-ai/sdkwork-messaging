@@ -144,11 +144,11 @@ struct VerificationCodeVerifyRequest {
 }
 
 fn generate_verification_code() -> String {
-    let nanos = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|duration| duration.as_nanos())
-        .unwrap_or_default();
-    format!("{:06}", nanos % 1_000_000)
+    // Derive from a fresh UUID's hash rather than wall-clock nanos so
+    // codes are not predictable from issuance time.
+    let digest = sdkwork_utils_rust::sha256_hash(uuid().as_bytes());
+    let value = u32::from_str_radix(&digest[..8], 16).unwrap_or_default();
+    format!("{:06}", value % 1_000_000)
 }
 
 async fn verification_codes_create(
@@ -178,6 +178,32 @@ async fn verification_codes_create(
             StatusCode::BAD_REQUEST,
             "Bad Request",
             "target must be between 1 and 320 characters",
+        );
+    }
+
+    // Bounded issuance per target/scene: at most three codes per minute
+    // (superseded codes count — each one spent a provider call).
+    let target_hash =
+        sdkwork_iam_web_adapter::messaging_verification_target_hash(&target, &channel);
+    let recent_count: i64 = sqlx::query_scalar(
+        "SELECT COUNT(1) FROM messaging_verification_challenge \
+         WHERE tenant_id = $1 AND organization_id = $2 AND scene_code = $3 \
+           AND channel = $4 AND target_hash = $5 \
+           AND created_at > CURRENT_TIMESTAMP - INTERVAL '60 seconds'",
+    )
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .bind(&scene_code)
+    .bind(&channel)
+    .bind(&target_hash)
+    .fetch_one(&state.pool)
+    .await
+    .unwrap_or(0);
+    if recent_count >= 3 {
+        return problem_response(
+            StatusCode::TOO_MANY_REQUESTS,
+            "Too Many Requests",
+            "too many verification codes requested for this target; try again shortly",
         );
     }
 
@@ -211,6 +237,9 @@ async fn verification_codes_create(
                 "provider": issued.provider,
             }),
         ),
+        Err(error) if error.starts_with("invalid") => {
+            problem_response(StatusCode::BAD_REQUEST, "Bad Request", error)
+        }
         Err(error) => problem_response(
             StatusCode::SERVICE_UNAVAILABLE,
             "Service Unavailable",
@@ -271,7 +300,7 @@ async fn verify_challenge_by_id(
         .await
         .map_err(|error| format!("begin verification transaction failed: {error}"))?;
     let row = sqlx::query(
-        "SELECT id, code_hash, attempt_count, status, expires_at, verified_at \
+        "SELECT id, code_hash, attempt_count, status, expires_at, verified_at, outbound_message_id \
          FROM messaging_verification_challenge \
          WHERE uuid = $1 AND tenant_id = $2 AND organization_id = $3 \
          FOR UPDATE",
@@ -296,7 +325,32 @@ async fn verify_challenge_by_id(
     let status: String = row.get(3);
     let expires_at: chrono::DateTime<Utc> = row.get(4);
     let verified_at: Option<chrono::DateTime<Utc>> = row.get(5);
+    let outbound_message_id: Option<i64> = row.get(6);
     let matches = secure_compare(&stored_code_hash, &code_hash);
+
+    // Scrubs the plaintext code from a spent challenge's send record
+    // (mirrors the IAM-side redaction on terminal transitions).
+    async fn redact_body(
+        tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+        outbound_message_id: Option<i64>,
+        timestamp: &str,
+    ) -> Result<(), String> {
+        let Some(outbound_message_id) = outbound_message_id else {
+            return Ok(());
+        };
+        sqlx::query(
+            "UPDATE messaging_outbound_message \
+             SET body = '[verification code redacted]', subject = NULL, \
+                 updated_at = $2::timestamptz \
+             WHERE id = $1",
+        )
+        .bind(outbound_message_id)
+        .bind(timestamp)
+        .execute(&mut **tx)
+        .await
+        .map_err(|error| format!("redact verification send record failed: {error}"))?;
+        Ok(())
+    }
 
     async fn commit_tx(tx: sqlx::Transaction<'_, sqlx::Postgres>) -> Result<(), String> {
         tx.commit()
@@ -317,6 +371,7 @@ async fn verify_challenge_by_id(
             .execute(&mut *tx)
             .await
             .map_err(|error| format!("expire verification challenge failed: {error}"))?;
+            redact_body(&mut tx, outbound_message_id, &timestamp).await?;
         }
         commit_tx(tx).await?;
         return Ok((false, "expired".to_owned()));
@@ -375,6 +430,9 @@ async fn verify_challenge_by_id(
                 .execute(&mut *tx)
                 .await
                 .map_err(|error| format!("record verification failure failed: {error}"))?;
+                if next_status == "locked" {
+                    redact_body(&mut tx, outbound_message_id, &timestamp).await?;
+                }
                 commit_tx(tx).await?;
                 Ok((false, next_status.to_owned()))
             }

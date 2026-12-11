@@ -167,6 +167,53 @@ async fn verification_code_create_and_verify_lifecycle() {
     assert_eq!(payload["challengeId"], code_id);
     let code = extract_six_digit_code(&record.get::<String, _>("body"));
 
+    // Issuance is bounded per target/scene: three codes per minute pass,
+    // the fourth is rate-limited before any provider call.
+    let mut code_id = code_id;
+    let mut code = code;
+    for _ in 0..2 {
+        let (status, body) = post_json(
+            router.clone(),
+            "/app/v3/api/messaging/verification_codes",
+            serde_json::json!({
+                "channel": "sms",
+                "sceneCode": "REGISTER",
+                "target": "+8613800000000"
+            }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "repeat create failed: {body}");
+        code_id = body["data"]["item"]["codeId"]
+            .as_str()
+            .expect("codeId")
+            .to_string();
+    }
+    let (status, body) = post_json(
+        router.clone(),
+        "/app/v3/api/messaging/verification_codes",
+        serde_json::json!({
+            "channel": "sms",
+            "sceneCode": "REGISTER",
+            "target": "+8613800000000"
+        }),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::TOO_MANY_REQUESTS,
+        "fourth issuance in a minute must be rate-limited: {body}"
+    );
+    let latest_record = sqlx::query(
+        "SELECT o.body FROM messaging_verification_challenge c \
+         JOIN messaging_outbound_message o ON o.id = c.outbound_message_id \
+         WHERE c.uuid = $1",
+    )
+    .bind(&code_id)
+    .fetch_one(&pool)
+    .await
+    .expect("latest send record");
+    code = extract_six_digit_code(&latest_record.get::<String, _>("body"));
+
     let wrong = if code == "000000" { "111111" } else { "000000" };
     let (status, body) = post_json(
         router.clone(),
