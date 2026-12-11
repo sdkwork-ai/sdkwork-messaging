@@ -164,6 +164,28 @@ export function SendRecordsPage({ channel, service }: SdkworkMessagingSendRecord
     }
   };
 
+  const [redispatching, setRedispatching] = useState(false);
+  const [redispatchError, setRedispatchError] = useState<string | null>(null);
+
+  const redispatchDetail = async () => {
+    if (!detail) return;
+    setRedispatching(true);
+    setRedispatchError(null);
+    try {
+      if (channel === "email") {
+        await admin.redispatchEmailSendRecord?.(detail.id);
+      } else {
+        await admin.redispatchSmsSendRecord?.(detail.id);
+      }
+      await openDetail(detail);
+      await runLoad(page);
+    } catch {
+      setRedispatchError(t("admin.notify.records.detail.redispatchFailed"));
+    } finally {
+      setRedispatching(false);
+    }
+  };
+
   const attempts = useMemo(() => detail?.attempts ?? [], [detail]);
   const channelLabel = t(
     channel === "email" ? "admin.notify.records.emailTitle" : "admin.notify.records.smsTitle",
@@ -417,6 +439,26 @@ export function SendRecordsPage({ channel, service }: SdkworkMessagingSendRecord
                 <section className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
                   <p className="font-medium">{detail.errorCode ?? "error"}</p>
                   <p className="mt-1 whitespace-pre-wrap">{detail.errorMessage}</p>
+                </section>
+              ) : null}
+              {(detail.status === "queued" ||
+                detail.status === "accepted" ||
+                detail.status === "failed") &&
+              (channel === "email"
+                ? admin.redispatchEmailSendRecord
+                : admin.redispatchSmsSendRecord) ? (
+                <section>
+                  <SecondaryButton
+                    onClick={() => void redispatchDetail()}
+                    disabled={redispatching}
+                  >
+                    {t("admin.notify.records.detail.redispatch")}
+                  </SecondaryButton>
+                  {redispatchError ? (
+                    <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+                      {redispatchError}
+                    </p>
+                  ) : null}
                 </section>
               ) : null}
               <section>

@@ -9,7 +9,7 @@
     "protocol": "http",
     "packageName": "@sdkwork/messaging-backend-sdk"
   },
-  "changeFingerprint": "252dd16fb5ac639af7b4f3ed5b1626a6bf00aac87346ef129aaec9a56579b046",
+  "changeFingerprint": "4d63c5967cbf5846510bde9fa1b7f17fd1f89394a71499a8949232b48da6a9a8",
   "changes": {
     "createdGeneratedFiles": [
       "bin/publish-core.mjs",
@@ -40,6 +40,7 @@
       "src/types/email-accounts-retrieve-response.ts",
       "src/types/email-accounts-update-response.ts",
       "src/types/email-providers-initialize-response.ts",
+      "src/types/email-send-records-create-response201.ts",
       "src/types/email-send-records-list-response.ts",
       "src/types/email-send-records-retrieve-response.ts",
       "src/types/email-send-rules-list-response.ts",
@@ -147,6 +148,7 @@
       "src/types/sms-accounts-retrieve-response.ts",
       "src/types/sms-accounts-update-response.ts",
       "src/types/sms-providers-initialize-response.ts",
+      "src/types/sms-send-records-create-response201.ts",
       "src/types/sms-send-records-list-response.ts",
       "src/types/sms-send-records-retrieve-response.ts",
       "src/types/sms-send-rules-list-response.ts",
@@ -212,6 +214,7 @@
           "src/types/email-accounts-retrieve-response.ts",
           "src/types/email-accounts-update-response.ts",
           "src/types/email-providers-initialize-response.ts",
+          "src/types/email-send-records-create-response201.ts",
           "src/types/email-send-records-list-response.ts",
           "src/types/email-send-records-retrieve-response.ts",
           "src/types/email-send-rules-list-response.ts",
@@ -319,6 +322,7 @@
           "src/types/sms-accounts-retrieve-response.ts",
           "src/types/sms-accounts-update-response.ts",
           "src/types/sms-providers-initialize-response.ts",
+          "src/types/sms-send-records-create-response201.ts",
           "src/types/sms-send-records-list-response.ts",
           "src/types/sms-send-records-retrieve-response.ts",
           "src/types/sms-send-rules-list-response.ts",

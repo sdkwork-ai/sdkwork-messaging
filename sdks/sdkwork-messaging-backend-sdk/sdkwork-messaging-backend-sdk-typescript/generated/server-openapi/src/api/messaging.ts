@@ -660,6 +660,10 @@ export interface MessagingSmsSendRecordsListParams {
   pageSize?: number;
 }
 
+export interface MessagingSmsSendRecordsCreateParams {
+  idempotencyKey: string;
+}
+
 export class MessagingSmsSendRecordsApi {
   private client: HttpClient;
 
@@ -685,6 +689,17 @@ export class MessagingSmsSendRecordsApi {
   async retrieve(recordId: string, requestOptions?: ApiRequestOptions): Promise<MessagingSendRecord> {
     return this.client.request<MessagingSendRecord>(backendApiPath(`/messaging/sms/send_records/${serializePathParameter(recordId, { name: 'recordId', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'item' });
   }
+
+/** messaging.smsSendRecords.redispatch */
+  async create(recordId: string, params: MessagingSmsSendRecordsCreateParams, requestOptions?: ApiRequestOptions): Promise<MessagingOutboundMessageResponse> {
+    const requestHeaders = buildRequestHeaders(
+      {
+        'Idempotency-Key': { value: params.idempotencyKey, style: 'simple', explode: false },
+      },
+      {}
+    );
+    return this.client.request<MessagingOutboundMessageResponse>(backendApiPath(`/messaging/sms/send_records/${serializePathParameter(recordId, { name: 'recordId', style: 'simple', explode: false })}/resend`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), sdkworkUnwrapKind: 'item' });
+  }
 }
 
 export interface MessagingEmailSendRecordsListParams {
@@ -694,6 +709,10 @@ export interface MessagingEmailSendRecordsListParams {
   to?: string;
   page?: number;
   pageSize?: number;
+}
+
+export interface MessagingEmailSendRecordsCreateParams {
+  idempotencyKey: string;
 }
 
 export class MessagingEmailSendRecordsApi {
@@ -720,6 +739,17 @@ export class MessagingEmailSendRecordsApi {
 /** messaging.emailSendRecords.retrieve */
   async retrieve(recordId: string, requestOptions?: ApiRequestOptions): Promise<MessagingSendRecord> {
     return this.client.request<MessagingSendRecord>(backendApiPath(`/messaging/email/send_records/${serializePathParameter(recordId, { name: 'recordId', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'item' });
+  }
+
+/** messaging.emailSendRecords.redispatch */
+  async create(recordId: string, params: MessagingEmailSendRecordsCreateParams, requestOptions?: ApiRequestOptions): Promise<MessagingOutboundMessageResponse> {
+    const requestHeaders = buildRequestHeaders(
+      {
+        'Idempotency-Key': { value: params.idempotencyKey, style: 'simple', explode: false },
+      },
+      {}
+    );
+    return this.client.request<MessagingOutboundMessageResponse>(backendApiPath(`/messaging/email/send_records/${serializePathParameter(recordId, { name: 'recordId', style: 'simple', explode: false })}/resend`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), sdkworkUnwrapKind: 'item' });
   }
 }
 

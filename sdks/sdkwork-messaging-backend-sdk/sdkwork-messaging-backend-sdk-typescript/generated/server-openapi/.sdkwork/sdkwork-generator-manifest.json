@@ -60,7 +60,7 @@
     },
     {
       "path": "src/api/messaging.ts",
-      "sha256": "a10a607cd5648cabd4589924f405c3181ec85a9b0c8acaa273194c121f5cd1cd"
+      "sha256": "f5dcfec0307c73d42fd9fbbd289b7a9355f812ccf33acbac9d0d097826643ca6"
     },
     {
       "path": "src/api/paths.ts",
@@ -123,6 +123,10 @@
       "sha256": "25e331944ab6018528d8a876d7e15f35673bc45b94a22515603f916236097b14"
     },
     {
+      "path": "src/types/email-send-records-create-response201.ts",
+      "sha256": "9aa0fda4cbf716eee8ece2d118abfc58dcc0abcce82636e6badaf11dcddb45a2"
+    },
+    {
       "path": "src/types/email-send-records-list-response.ts",
       "sha256": "1d67d98ad4d9444b87c5db0d5f06a18d8f4b06c3aea9b4e967329265460f6e6c"
     },
@@ -160,7 +164,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "074dc60da90fd122717b63d78f0c7512acaa84c3fe065ee5fe62b3b91214e29a"
+      "sha256": "54e8e9ca0e712053e962d11e8672c2c00ed02050d7b1463bcac8884cc1274dea"
     },
     {
       "path": "src/types/messaging-announcement-list-response.ts",
@@ -549,6 +553,10 @@
     {
       "path": "src/types/sms-providers-initialize-response.ts",
       "sha256": "9a622d09ab59f412cf4940661882e6376febd55503e49b4a93e998ad35a28485"
+    },
+    {
+      "path": "src/types/sms-send-records-create-response201.ts",
+      "sha256": "cf8150d390935f8f565c9f1a690dc79974d5e501546d7895e391712b50450f9c"
     },
     {
       "path": "src/types/sms-send-records-list-response.ts",

@@ -547,5 +547,7 @@ export const messagingNotifyAdminMessagesEn = {
   "admin.notify.records.detail.htmlSource": "View HTML source",
   "admin.notify.records.detail.parameters": "Send parameters",
   "admin.notify.records.detail.attempts": "Delivery attempts",
+  "admin.notify.records.detail.redispatch": "Resend message",
+  "admin.notify.records.detail.redispatchFailed": "Resend failed. The record was kept; check provider configuration and try again.",
   "admin.notify.records.detail.noAttempts": "No delivery attempt recorded yet.",
 };

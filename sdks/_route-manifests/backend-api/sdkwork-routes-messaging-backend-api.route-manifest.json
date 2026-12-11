@@ -345,6 +345,39 @@
       }
     },
     {
+      "method": "POST",
+      "path": "/backend/v3/api/messaging/email/send_records/{recordId}/resend",
+      "operationId": "emailSendRecords.create",
+      "tags": [
+        "messaging"
+      ],
+      "auth": {
+        "mode": "dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::handlers",
+        "name": "emailSendRecords_create"
+      },
+      "schemas": {
+        "request": null,
+        "response": "MessagingOutboundMessageResponse",
+        "problem": "ProblemDetail"
+      },
+      "idempotency": {
+        "required": true,
+        "header": "Idempotency-Key"
+      },
+      "ownership": {
+        "owner": "sdkwork-messaging",
+        "apiAuthority": "sdkwork-messaging-backend-api"
+      },
+      "source": {
+        "file": "src/lib.rs",
+        "routeCrate": "sdkwork-routes-messaging-backend-api"
+      }
+    },
+    {
       "method": "GET",
       "path": "/backend/v3/api/messaging/sms/send_records",
       "operationId": "smsSendRecords.list",
@@ -400,6 +433,39 @@
       "idempotency": {
         "required": false,
         "header": null
+      },
+      "ownership": {
+        "owner": "sdkwork-messaging",
+        "apiAuthority": "sdkwork-messaging-backend-api"
+      },
+      "source": {
+        "file": "src/lib.rs",
+        "routeCrate": "sdkwork-routes-messaging-backend-api"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/backend/v3/api/messaging/sms/send_records/{recordId}/resend",
+      "operationId": "smsSendRecords.create",
+      "tags": [
+        "messaging"
+      ],
+      "auth": {
+        "mode": "dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::handlers",
+        "name": "smsSendRecords_create"
+      },
+      "schemas": {
+        "request": null,
+        "response": "MessagingOutboundMessageResponse",
+        "problem": "ProblemDetail"
+      },
+      "idempotency": {
+        "required": true,
+        "header": "Idempotency-Key"
       },
       "ownership": {
         "owner": "sdkwork-messaging",

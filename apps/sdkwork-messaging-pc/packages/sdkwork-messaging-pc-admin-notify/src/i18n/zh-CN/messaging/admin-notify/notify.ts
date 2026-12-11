@@ -547,5 +547,7 @@ export const messagingNotifyAdminMessagesZh = {
   "admin.notify.records.detail.htmlSource": "查看 HTML 源码",
   "admin.notify.records.detail.parameters": "发送参数",
   "admin.notify.records.detail.attempts": "投递尝试",
+  "admin.notify.records.detail.redispatch": "重新发送",
+  "admin.notify.records.detail.redispatchFailed": "重新发送失败，记录已保留；请检查服务商配置后重试。",
   "admin.notify.records.detail.noAttempts": "尚无投递尝试记录。",
 };

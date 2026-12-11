@@ -268,12 +268,20 @@ pub fn admin_messaging_router_with_store(
             get(retrieve_email_send_record),
         )
         .route(
+            "/backend/v3/api/messaging/email/send_records/{recordId}/resend",
+            post(redispatch_email_send_record),
+        )
+        .route(
             "/backend/v3/api/messaging/sms/send_records",
             get(list_sms_send_records),
         )
         .route(
             "/backend/v3/api/messaging/sms/send_records/{recordId}",
             get(retrieve_sms_send_record),
+        )
+        .route(
+            "/backend/v3/api/messaging/sms/send_records/{recordId}/resend",
+            post(redispatch_sms_send_record),
         )
         .route(
             "/backend/v3/api/messaging/dashboard",
@@ -848,6 +856,61 @@ async fn retrieve_sms_send_record(
     Path(record_id): Path<String>,
 ) -> Response {
     send_record_detail_response(&state, &subject, "sms", record_id).await
+}
+
+async fn redispatch_send_record_response(
+    state: &MessagingRouterState,
+    subject: &MessagingAdminSubject,
+    headers: &axum::http::HeaderMap,
+    channel: &str,
+    record_id: String,
+) -> Response {
+    if let Err(response) = idempotency_key(headers) {
+        return response;
+    }
+    let record_id = match record_id.trim().parse::<i64>() {
+        Ok(value) if value > 0 => value,
+        _ => {
+            return problem_response(
+                StatusCode::BAD_REQUEST,
+                "Bad Request",
+                "recordId must be a positive numeric id",
+            );
+        }
+    };
+    match state
+        .store
+        .redispatch_send_record(subject, channel, record_id)
+        .await
+    {
+        Ok(item) => match serde_json::to_value(item) {
+            Ok(value) => resource_response(StatusCode::OK, value),
+            Err(_) => problem_response(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "Internal Server Error",
+                "failed to serialize redispatch result",
+            ),
+        },
+        Err(error) => store_error_response(error),
+    }
+}
+
+async fn redispatch_email_send_record(
+    State(state): State<MessagingRouterState>,
+    subject: MessagingAdminSubject,
+    headers: axum::http::HeaderMap,
+    Path(record_id): Path<String>,
+) -> Response {
+    redispatch_send_record_response(&state, &subject, &headers, "email", record_id).await
+}
+
+async fn redispatch_sms_send_record(
+    State(state): State<MessagingRouterState>,
+    subject: MessagingAdminSubject,
+    headers: axum::http::HeaderMap,
+    Path(record_id): Path<String>,
+) -> Response {
+    redispatch_send_record_response(&state, &subject, &headers, "sms", record_id).await
 }
 
 // --------------------------------------------------------------- dashboard

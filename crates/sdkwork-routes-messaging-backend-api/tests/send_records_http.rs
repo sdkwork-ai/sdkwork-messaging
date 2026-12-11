@@ -18,7 +18,7 @@ use sdkwork_web_core::{
     WebTransportFacts,
 };
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
-use sqlx::{Connection, PgConnection};
+use sqlx::{Connection, PgConnection, Row};
 use tower::ServiceExt;
 
 const BASELINE_DDL: &str =
@@ -358,6 +358,297 @@ async fn send_record_and_dashboard_routes_return_the_contract_envelope() {
         .execute(&mut admin)
         .await
         .expect("drop throwaway schema");
+}
+
+fn spawn_mock_smtp_server() -> (u16, std::sync::Arc<std::sync::Mutex<String>>) {
+    use std::io::{BufRead, BufReader, Write};
+
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind mock smtp");
+    let port = listener.local_addr().expect("mock smtp addr").port();
+    let captured = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
+    let captured_sink = captured.clone();
+    std::thread::spawn(move || {
+        if let Ok((mut stream, _)) = listener.accept() {
+            let mut reader = BufReader::new(stream.try_clone().expect("clone stream"));
+            let mut seen = String::new();
+            let mut write_line = |line: &str| {
+                let _ = stream.write_all(format!("{line}\r\n").as_bytes());
+                let _ = stream.flush();
+            };
+            write_line("220 mock.smtp ready");
+            let mut line = String::new();
+            loop {
+                line.clear();
+                match reader.read_line(&mut line) {
+                    Ok(0) | Err(_) => break,
+                    Ok(_) => {
+                        seen.push_str(&line);
+                        let upper = line.to_ascii_uppercase();
+                        if upper.starts_with("EHLO") || upper.starts_with("HELO") {
+                            write_line("250 mock.smtp");
+                        } else if upper.starts_with("MAIL FROM") || upper.starts_with("RCPT TO") {
+                            write_line("250 OK");
+                        } else if upper.trim() == "DATA" {
+                            write_line("354 End data with <CR><LF>.<CR><LF>");
+                            loop {
+                                line.clear();
+                                match reader.read_line(&mut line) {
+                                    Ok(0) | Err(_) => break,
+                                    Ok(_) => {
+                                        seen.push_str(&line);
+                                        if line.trim() == "." {
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                            write_line("250 queued");
+                        } else if upper.starts_with("QUIT") {
+                            write_line("221 Bye");
+                            break;
+                        } else {
+                            write_line("250 OK");
+                        }
+                    }
+                }
+            }
+            *captured_sink.lock().expect("capture lock") = seen;
+        }
+    });
+    (port, captured)
+}
+
+async fn setup_isolated_schema() -> (PgConnection, sqlx::PgPool, String) {
+    let database_url = database_url();
+    let mut admin = PgConnection::connect(&database_url)
+        .await
+        .expect("connect integration database");
+    let schema = unique_schema();
+    sqlx::raw_sql(sqlx::AssertSqlSafe(format!("CREATE SCHEMA {schema}")))
+        .execute(&mut admin)
+        .await
+        .expect("create throwaway schema");
+    let options = PgConnectOptions::from_str(&database_url)
+        .expect("parse database URL")
+        .options([("search_path", schema.as_str())]);
+    let pool = PgPoolOptions::new()
+        .max_connections(4)
+        .connect_with(options)
+        .await
+        .expect("connect schema");
+    sqlx::raw_sql(BASELINE_DDL)
+        .execute(&pool)
+        .await
+        .expect("apply baseline");
+    (admin, pool, schema)
+}
+
+async fn drop_isolated_schema(admin: &mut PgConnection, pool: &sqlx::PgPool, schema: &str) {
+    pool.close().await;
+    sqlx::raw_sql(sqlx::AssertSqlSafe(format!("DROP SCHEMA {schema} CASCADE")))
+        .execute(&mut *admin)
+        .await
+        .expect("drop throwaway schema");
+}
+
+/// A record queued because its provider was not configured yet can be
+/// redispatched after configuration, appending a second delivery
+/// attempt that flips the record to `sent`.
+#[tokio::test]
+#[ignore = "requires SDKWORK_MESSAGING_TEST_DATABASE_URL (PostgreSQL)"]
+async fn redispatch_queued_email_record_after_provider_configuration() {
+    use sdkwork_routes_messaging_backend_api::ports::SendOutboundMessageCommand;
+
+    let (mock_port, captured) = spawn_mock_smtp_server();
+    let (mut admin, pool, schema) = setup_isolated_schema().await;
+    let store = Arc::new(PostgresMessagingAdminStore::new(pool.clone()));
+    let subject = subject();
+
+    let queued = store
+        .send_outbound_message(
+            &subject,
+            &SendOutboundMessageCommand {
+                channel: "email".to_owned(),
+                target: "user@example.com".to_owned(),
+                subject: Some("Your verification code".to_owned()),
+                body: "<p>Your code is 654321</p>".to_owned(),
+                payload: None,
+                scenario: Some("verification_code".to_owned()),
+                template_code: None,
+                provider: Some("smtp".to_owned()),
+            },
+            "redispatch-first-1",
+        )
+        .await
+        .expect("initial queued send");
+    assert_eq!(queued.status, "queued");
+
+    sqlx::query(
+        "INSERT INTO messaging_email_account \
+         (id, uuid, tenant_id, organization_id, name, provider, config_json, enabled) \
+         VALUES (940000000001, 'test-redispatch-account', $1, $2, 'Mock SMTP', 'smtp', $3, TRUE)",
+    )
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .bind(serde_json::json!({
+        "transport": "smtp",
+        "host": "127.0.0.1",
+        "port": mock_port.to_string(),
+        "encryption": "none"
+    }))
+    .execute(&pool)
+    .await
+    .expect("insert smtp account");
+    sqlx::query(
+        "INSERT INTO messaging_email_sender \
+         (id, uuid, tenant_id, organization_id, account_id, from_address, from_name, enabled) \
+         VALUES (940000000002, 'test-redispatch-sender', $1, $2, 940000000001, \
+                 'no-reply@example.com', 'SDKWork', TRUE)",
+    )
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .execute(&pool)
+    .await
+    .expect("insert email sender");
+
+    let redispatched = store
+        .redispatch_send_record(
+            &subject,
+            "email",
+            queued.id.parse::<i64>().expect("numeric record id"),
+        )
+        .await
+        .expect("redispatch queued record");
+    assert_eq!(redispatched.status, "sent");
+
+    let attempt_count: i64 = sqlx::query_scalar(
+        "SELECT COUNT(1) FROM messaging_outbound_delivery WHERE outbound_message_id = $1",
+    )
+    .bind(queued.id.parse::<i64>().unwrap())
+    .fetch_one(&pool)
+    .await
+    .expect("count attempts");
+    assert_eq!(attempt_count, 2);
+
+    let captured_data = captured.lock().expect("capture lock").clone();
+    assert!(
+        captured_data.contains("654321"),
+        "redispatched smtp data must carry the body: {captured_data}"
+    );
+
+    drop_isolated_schema(&mut admin, &pool, &schema).await;
+}
+
+/// A missing provider template binding must not reject the send before
+/// recording: the record exists and its delivery attempt carries the
+/// failure.
+#[tokio::test]
+#[ignore = "requires SDKWORK_MESSAGING_TEST_DATABASE_URL (PostgreSQL)"]
+async fn missing_template_binding_still_records_outbound_message() {
+    use sdkwork_routes_messaging_backend_api::ports::SendOutboundMessageCommand;
+
+    let (mut admin, pool, schema) = setup_isolated_schema().await;
+    let store = Arc::new(PostgresMessagingAdminStore::new(pool.clone()));
+    let subject = subject();
+
+    sqlx::query(
+        "INSERT INTO messaging_template \
+         (id, uuid, tenant_id, organization_id, channel, template_code, name, content, status) \
+         VALUES (950000000001, 'test-template-row', $1, $2, 'sms', 'verification_code', \
+                 'Verification code', 'Your code is {{code}}', 'active')",
+    )
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .execute(&pool)
+    .await
+    .expect("insert template row");
+
+    // Fully credentialed aliyun account — dispatch reaches template
+    // binding resolution, which has no synced binding to resolve.
+    use sdkwork_routes_messaging_backend_api::application::messaging_secret_codec::{
+        AesGcmMessagingSecretCodec, MessagingSecretCodec, MessagingSecretContext,
+    };
+    let codec = AesGcmMessagingSecretCodec::new(
+        "dev-local",
+        b"sdkwork-messaging-dev-master-secret-do-not-use-in-prod",
+    );
+    let encoded = codec
+        .encode(
+            &MessagingSecretContext {
+                tenant_id: subject.tenant_id,
+                organization_id: subject.organization_id,
+                channel: "sms".to_owned(),
+            },
+            "testSecret",
+        )
+        .expect("encode aliyun secret");
+    sqlx::query(
+        "INSERT INTO messaging_sms_account \
+         (id, uuid, tenant_id, organization_id, name, provider, config_json, \
+          secret_ciphertext, secret_key_id, enabled) \
+         VALUES (950000000002, 'test-aliyun-account', $1, $2, 'Mock Aliyun', 'aliyun', $3, $4, $5, TRUE)",
+    )
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .bind(serde_json::json!({
+        "accessKeyId": "testAK",
+        "region": "cn-hangzhou",
+        "endpoint": "https://dysmsapi.aliyuncs.com"
+    }))
+    .bind(&encoded.ciphertext)
+    .bind(&encoded.key_id)
+    .execute(&pool)
+    .await
+    .expect("insert aliyun account");
+    sqlx::query(
+        "INSERT INTO messaging_sms_signature \
+         (id, uuid, tenant_id, organization_id, account_id, sign_name, enabled) \
+         VALUES (950000000003, 'test-aliyun-signature', $1, $2, 950000000002, 'SDKWork', TRUE)",
+    )
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .execute(&pool)
+    .await
+    .expect("insert aliyun signature");
+
+    let sent = store
+        .send_outbound_message(
+            &subject,
+            &SendOutboundMessageCommand {
+                channel: "sms".to_owned(),
+                target: "+8613800000000".to_owned(),
+                subject: None,
+                body: "Your code is 123456".to_owned(),
+                payload: None,
+                scenario: Some("verification_code".to_owned()),
+                template_code: Some("verification_code".to_owned()),
+                provider: Some("aliyun".to_owned()),
+            },
+            "binding-missing-1",
+        )
+        .await
+        .expect("send must be recorded even without a synced binding");
+    assert_eq!(sent.id.is_empty(), false);
+    assert_eq!(
+        sent.status, "failed",
+        "missing binding must fail the delivery attempt, recorded"
+    );
+
+    let delivery = sqlx::query(
+        "SELECT status, error_code FROM messaging_outbound_delivery \
+         WHERE outbound_message_id = $1 ORDER BY id DESC LIMIT 1",
+    )
+    .bind(sent.id.parse::<i64>().unwrap())
+    .fetch_one(&pool)
+    .await
+    .expect("delivery row");
+    assert_eq!(delivery.get::<String, _>("status"), "failed");
+    assert_eq!(
+        delivery.get::<String, _>("error_code"),
+        "provider_template_not_configured"
+    );
+
+    drop_isolated_schema(&mut admin, &pool, &schema).await;
 }
 
 /// With an SMTP account configured, an admin email send dispatches over

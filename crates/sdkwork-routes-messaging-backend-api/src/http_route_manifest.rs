@@ -78,6 +78,14 @@ const HTTP_ROUTES: &[HttpRoute] = &[
     )
     .with_required_permission("messaging.outboundMessages.get"),
     HttpRoute::dual_token(
+        HttpMethod::Post,
+        "/backend/v3/api/messaging/email/send_records/{recordId}/resend",
+        SDK_DOMAIN,
+        "messaging.emailSendRecords.redispatch",
+    )
+    .with_required_permission("messaging.outboundMessages.post")
+    .with_idempotent(true),
+    HttpRoute::dual_token(
         HttpMethod::Get,
         "/backend/v3/api/messaging/sms/send_records",
         SDK_DOMAIN,
@@ -91,6 +99,14 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "messaging.smsSendRecords.retrieve",
     )
     .with_required_permission("messaging.outboundMessages.get"),
+    HttpRoute::dual_token(
+        HttpMethod::Post,
+        "/backend/v3/api/messaging/sms/send_records/{recordId}/resend",
+        SDK_DOMAIN,
+        "messaging.smsSendRecords.redispatch",
+    )
+    .with_required_permission("messaging.outboundMessages.post")
+    .with_idempotent(true),
     HttpRoute::dual_token(
         HttpMethod::Get,
         "/backend/v3/api/messaging/dashboard",

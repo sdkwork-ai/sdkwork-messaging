@@ -63,6 +63,7 @@ const FAMILIES = [
         queryParameter("to", { type: "string", maxLength: 40 }),
       ], "messaging.outboundMessages.get"),
       route("GET", "/backend/v3/api/messaging/email/send_records/{recordId}", "messaging.emailSendRecords.retrieve", "messaging.emailSendRecords", "messaging.email_send_records.retrieve", null, "MessagingSendRecord", false, [pathParameter("recordId")], "messaging.outboundMessages.get", false),
+      route("POST", "/backend/v3/api/messaging/email/send_records/{recordId}/resend", "messaging.emailSendRecords.redispatch", "messaging.emailSendRecords", "messaging.email_send_records.redispatch", null, "MessagingOutboundMessageResponse", true, [pathParameter("recordId")], "messaging.outboundMessages.post"),
       route("GET", "/backend/v3/api/messaging/sms/send_records", "messaging.smsSendRecords.list", "messaging.smsSendRecords", "messaging.sms_send_records.list", null, "MessagingSendRecordListResponse", false, [
         queryParameter("status", { type: "string", enum: ["accepted", "queued", "sent", "delivered", "failed", "opened", "cancelled", "expired"] }),
         queryParameter("q", { type: "string", maxLength: 128 }),
@@ -70,6 +71,7 @@ const FAMILIES = [
         queryParameter("to", { type: "string", maxLength: 40 }),
       ], "messaging.outboundMessages.get"),
       route("GET", "/backend/v3/api/messaging/sms/send_records/{recordId}", "messaging.smsSendRecords.retrieve", "messaging.smsSendRecords", "messaging.sms_send_records.retrieve", null, "MessagingSendRecord", false, [pathParameter("recordId")], "messaging.outboundMessages.get", false),
+      route("POST", "/backend/v3/api/messaging/sms/send_records/{recordId}/resend", "messaging.smsSendRecords.redispatch", "messaging.smsSendRecords", "messaging.sms_send_records.redispatch", null, "MessagingOutboundMessageResponse", true, [pathParameter("recordId")], "messaging.outboundMessages.post"),
       route("GET", "/backend/v3/api/messaging/dashboard", "messaging.dashboard.retrieve", "messaging.dashboard", "messaging.dashboard.retrieve", null, "MessagingDashboardSummary", false, [
         queryParameter("range", { type: "integer", minimum: 1, maximum: 365, default: 30 }),
       ], "messaging.notifications.get", false),

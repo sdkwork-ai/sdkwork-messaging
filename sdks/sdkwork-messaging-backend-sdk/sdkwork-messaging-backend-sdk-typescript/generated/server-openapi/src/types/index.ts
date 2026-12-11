@@ -96,8 +96,10 @@ export type { OutboundMessagesListResponse } from './outbound-messages-list-resp
 export type { OutboundMessagesCreateResponse201 } from './outbound-messages-create-response201';
 export type { EmailSendRecordsListResponse } from './email-send-records-list-response';
 export type { EmailSendRecordsRetrieveResponse } from './email-send-records-retrieve-response';
+export type { EmailSendRecordsCreateResponse201 } from './email-send-records-create-response201';
 export type { SmsSendRecordsListResponse } from './sms-send-records-list-response';
 export type { SmsSendRecordsRetrieveResponse } from './sms-send-records-retrieve-response';
+export type { SmsSendRecordsCreateResponse201 } from './sms-send-records-create-response201';
 export type { DashboardRetrieveResponse } from './dashboard-retrieve-response';
 export type { VerificationPoliciesListResponse } from './verification-policies-list-response';
 export type { VerificationPoliciesUpdateResponse } from './verification-policies-update-response';

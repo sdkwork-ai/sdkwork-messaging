@@ -513,6 +513,22 @@ async function retrieveSmsSendRecord(recordId: string): Promise<MessagingSendRec
   return messagingBackendSdkClient().messaging.smsSendRecords.retrieve(recordId);
 }
 
+async function redispatchEmailSendRecord(
+  recordId: string,
+): Promise<MessagingOutboundMessage> {
+  return messagingBackendSdkClient().messaging.emailSendRecords.create(recordId, {
+    idempotencyKey: nextIdempotencyKey(),
+  });
+}
+
+async function redispatchSmsSendRecord(
+  recordId: string,
+): Promise<MessagingOutboundMessage> {
+  return messagingBackendSdkClient().messaging.smsSendRecords.create(recordId, {
+    idempotencyKey: nextIdempotencyKey(),
+  });
+}
+
 // ---------------------------------------------------------------- dashboard
 
 async function getNotificationDashboard(rangeDays = 30): Promise<MessagingDashboardSummary> {
@@ -664,10 +680,12 @@ export interface NotifyAdminService {
     params: MessagingSendRecordFilters & { page?: number; pageSize?: number },
   ): Promise<MessagingSendRecordPage>;
   retrieveEmailSendRecord(recordId: string): Promise<MessagingSendRecord>;
+  redispatchEmailSendRecord?(recordId: string): Promise<MessagingOutboundMessage>;
   listSmsSendRecords(
     params: MessagingSendRecordFilters & { page?: number; pageSize?: number },
   ): Promise<MessagingSendRecordPage>;
   retrieveSmsSendRecord(recordId: string): Promise<MessagingSendRecord>;
+  redispatchSmsSendRecord?(recordId: string): Promise<MessagingOutboundMessage>;
   getNotificationDashboard(rangeDays?: number): Promise<MessagingDashboardSummary>;
   listTemplates(params: {
     channel?: MessagingChannelType;
@@ -722,8 +740,10 @@ export function createNotifyAdminService(): NotifyAdminService {
     updateSmsSendRule,
     listEmailSendRecords,
     retrieveEmailSendRecord,
+    redispatchEmailSendRecord,
     listSmsSendRecords,
     retrieveSmsSendRecord,
+    redispatchSmsSendRecord,
     getNotificationDashboard,
     listTemplates,
     createTemplate,

@@ -830,6 +830,16 @@ pub trait MessagingAdminStore: Send + Sync {
         channel: &str,
         record_id: i64,
     ) -> Result<MessagingSendRecordDetail, StoreError>;
+    /// Re-dispatches an already-recorded outbound message through a new
+    /// delivery attempt (for records stuck `queued` because provider
+    /// configuration was completed afterwards). Verification-code records
+    /// only redispatch while their challenge is still pending and fresh.
+    async fn redispatch_send_record(
+        &self,
+        subject: &MessagingAdminSubject,
+        channel: &str,
+        record_id: i64,
+    ) -> Result<OutboundMessageItem, StoreError>;
     async fn notification_dashboard(
         &self,
         subject: &MessagingAdminSubject,

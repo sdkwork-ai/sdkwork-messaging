@@ -1308,23 +1308,52 @@ impl MessagingAdminStore for PostgresMessagingAdminStore {
             .filter(|value| !value.is_empty())
         {
             payload_json["templateCode"] = serde_json::Value::String(template_code.to_owned());
+            if resolved_body.trim().is_empty() || resolved_subject.is_none() {
+                // Body/subject fill from the template row only. The
+                // provider-specific binding is resolved during dispatch
+                // (after the record exists) so a missing binding fails
+                // the delivery attempt instead of rejecting the send
+                // before any record is written.
+                let template_row = sqlx::query(
+                    "SELECT content, subject FROM messaging_template \
+                     WHERE tenant_id = $1 AND organization_id = $2 \
+                       AND channel = $3 AND template_code = $4 \
+                       AND deleted_at IS NULL \
+                     ORDER BY id LIMIT 1",
+                )
+                .bind(subject.tenant_id)
+                .bind(subject.organization_id)
+                .bind(channel)
+                .bind(template_code)
+                .fetch_optional(&self.pool)
+                .await
+                .map_err(|error| StoreError::Unavailable(error.to_string()))?;
+                match template_row {
+                    Some(row) => {
+                        if resolved_body.trim().is_empty() {
+                            resolved_body = row.get(0);
+                        }
+                        if resolved_subject.is_none() {
+                            resolved_subject = row.get(1);
+                        }
+                    }
+                    None if resolved_body.trim().is_empty() => {
+                        return Err(StoreError::Invalid(format!(
+                            "template `{template_code}` not found for channel `{channel}`"
+                        )));
+                    }
+                    None => {}
+                }
+            }
             if let Some(provider) = provider {
-                let (template, binding) = self
-                    .resolve_template_for_provider(subject, channel, template_code, provider)
-                    .await?;
-                if resolved_body.trim().is_empty() {
-                    resolved_body = template.content.clone();
-                }
-                if resolved_subject.is_none() {
-                    resolved_subject = template.subject.clone();
-                }
                 payload_json["provider"] = serde_json::Value::String(provider.to_owned());
-                payload_json["providerTemplateId"] =
-                    serde_json::Value::String(binding.provider_template_id.unwrap_or_default());
             }
         } else if let Some(provider) = provider {
             payload_json["provider"] = serde_json::Value::String(provider.to_owned());
         }
+        // Recipient recorded for later redispatch (admin-only surfaces;
+        // the list/detail views already expose the masked target).
+        payload_json["target"] = serde_json::Value::String(command.target.trim().to_owned());
         let target_hash = sha256_hash(command.target.trim().as_bytes());
         let target_masked = mask_target(command.target.trim());
 
@@ -1451,6 +1480,172 @@ impl MessagingAdminStore for PostgresMessagingAdminStore {
             body: resolved_body,
             status: final_status,
             created_at: rfc3339(Utc::now()),
+        })
+    }
+
+    async fn redispatch_send_record(
+        &self,
+        subject: &MessagingAdminSubject,
+        channel: &str,
+        record_id: i64,
+    ) -> Result<OutboundMessageItem, StoreError> {
+        let channel = crate::ports::parse_channel(channel).map_err(StoreError::Invalid)?;
+        let row = sqlx::query(
+            "SELECT subject, body, payload_json, target_masked, created_at \
+             FROM messaging_outbound_message \
+             WHERE id = $1 AND tenant_id = $2 AND organization_id = $3 \
+               AND channel = $4 AND deleted_at IS NULL",
+        )
+        .bind(record_id)
+        .bind(subject.tenant_id)
+        .bind(subject.organization_id)
+        .bind(channel)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|error| StoreError::Unavailable(error.to_string()))?
+        .ok_or_else(|| StoreError::NotFound("send record not found".to_owned()))?;
+
+        let stored_subject: Option<String> = row.get(0);
+        let stored_body: String = row.get(1);
+        let payload_json: serde_json::Value = row.get(2);
+        let target_masked: String = row.get(3);
+        let created_at: String = rfc3339(row.get(4));
+
+        let target = payload_json
+            .get("target")
+            .and_then(serde_json::Value::as_str)
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .ok_or_else(|| {
+                StoreError::Invalid(
+                    "send record has no recorded recipient; issue a new message instead".to_owned(),
+                )
+            })?
+            .to_owned();
+
+        // Verification records may only be redispatched while the linked
+        // code is still pending and fresh; otherwise the redispatch would
+        // deliver a stale code whose challenge can no longer verify.
+        if let Some(challenge_id) = payload_json
+            .get("challengeId")
+            .and_then(serde_json::Value::as_str)
+        {
+            let challenge = sqlx::query(
+                "SELECT status, expires_at FROM messaging_verification_challenge \
+                 WHERE uuid = $1 AND tenant_id = $2 AND organization_id = $3",
+            )
+            .bind(challenge_id)
+            .bind(subject.tenant_id)
+            .bind(subject.organization_id)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(|error| StoreError::Unavailable(error.to_string()))?;
+            let redispatchable = challenge.is_some_and(|row| {
+                let status: String = row.get(0);
+                let expires_at: chrono::DateTime<Utc> = row.get(1);
+                status == "pending" && expires_at > Utc::now()
+            });
+            if !redispatchable {
+                return Err(StoreError::Conflict(
+                    "verification code for this record is no longer pending; \
+                     issue a new code instead"
+                        .to_owned(),
+                ));
+            }
+        }
+
+        let command = SendOutboundMessageCommand {
+            channel: channel.to_owned(),
+            target: target.clone(),
+            subject: stored_subject.clone(),
+            body: stored_body.clone(),
+            payload: Some(payload_json.clone()),
+            scenario: payload_json
+                .get("scenario")
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_owned),
+            template_code: payload_json
+                .get("templateCode")
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_owned),
+            provider: payload_json
+                .get("provider")
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_owned),
+        };
+
+        let delivery_id = self.next_id();
+        let delivery_result = sqlx::query(
+            "INSERT INTO messaging_outbound_delivery \
+             (id, uuid, tenant_id, organization_id, outbound_message_id, channel, provider, status) \
+             VALUES ($1, $2, $3, $4, $5, $6, $7, 'queued')",
+        )
+        .bind(delivery_id)
+        .bind(uuid())
+        .bind(subject.tenant_id)
+        .bind(subject.organization_id)
+        .bind(record_id)
+        .bind(channel)
+        .bind(command.provider.as_deref())
+        .execute(&self.pool)
+        .await
+        .map_err(|error| StoreError::Unavailable(error.to_string()))?;
+        if delivery_result.rows_affected() == 0 {
+            return Err(StoreError::Unavailable(
+                "outbound delivery insert returned no rows".to_owned(),
+            ));
+        }
+
+        let mut final_status = "queued".to_owned();
+        let dispatch_outcome = if channel == "sms" {
+            self.dispatch_sms_provider(subject, &command, &stored_body, &payload_json)
+                .await
+        } else {
+            self.dispatch_email_provider(subject, &command, stored_subject.as_deref(), &stored_body)
+                .await
+        };
+        if let Some(outcome) = dispatch_outcome {
+            final_status = outcome.status.to_owned();
+            let finished_at = Utc::now();
+            sqlx::query(
+                "UPDATE messaging_outbound_delivery \
+                 SET provider = $2, provider_message_id = $3, status = $4, \
+                     error_code = $5, error_message = $6, \
+                     sent_at = CASE WHEN $4 = 'sent' THEN $7 ELSE sent_at END, \
+                     failed_at = CASE WHEN $4 = 'failed' THEN $7 ELSE failed_at END, \
+                     updated_at = $7 \
+                 WHERE id = $1",
+            )
+            .bind(delivery_id)
+            .bind(outcome.provider.as_str())
+            .bind(outcome.provider_message_id.as_deref())
+            .bind(outcome.status)
+            .bind(outcome.error_code.as_deref())
+            .bind(outcome.error_message.as_deref())
+            .bind(finished_at)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| StoreError::Unavailable(error.to_string()))?;
+            sqlx::query(
+                "UPDATE messaging_outbound_message \
+                 SET status = $2, updated_at = $3 WHERE id = $1",
+            )
+            .bind(record_id)
+            .bind(outcome.status)
+            .bind(finished_at)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| StoreError::Unavailable(error.to_string()))?;
+        }
+
+        Ok(OutboundMessageItem {
+            id: record_id.to_string(),
+            channel: channel.to_owned(),
+            target_masked,
+            subject: stored_subject,
+            body: stored_body,
+            status: final_status,
+            created_at,
         })
     }
 
@@ -5002,11 +5197,23 @@ impl PostgresMessagingAdminStore {
             // Not configured successfully: stay queued (sending).
             return None;
         };
+        let mut effective_payload = payload_json.clone();
+        if let Some(template_code) = payload_json
+            .get("templateCode")
+            .and_then(serde_json::Value::as_str)
+        {
+            if let Some(binding_id) = self
+                .resolve_dispatch_template_binding(subject, template_code, "generic_http")
+                .await
+            {
+                effective_payload["providerTemplateId"] = serde_json::Value::String(binding_id);
+            }
+        }
         let payload = generic_http_dispatch_payload(
             command.target.trim(),
             resolved_body,
             sign_name.as_deref(),
-            payload_json,
+            &effective_payload,
         );
         let client = match reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(5))

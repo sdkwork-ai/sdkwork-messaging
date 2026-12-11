@@ -12,7 +12,7 @@
   "mode": "apply",
   "hasChanges": true,
   "hasDestructiveChanges": false,
-  "changeFingerprint": "252dd16fb5ac639af7b4f3ed5b1626a6bf00aac87346ef129aaec9a56579b046",
+  "changeFingerprint": "4d63c5967cbf5846510bde9fa1b7f17fd1f89394a71499a8949232b48da6a9a8",
   "changeImpact": {
     "schemaVersion": 1,
     "areas": [
@@ -49,6 +49,7 @@
           "src/types/email-accounts-retrieve-response.ts",
           "src/types/email-accounts-update-response.ts",
           "src/types/email-providers-initialize-response.ts",
+          "src/types/email-send-records-create-response201.ts",
           "src/types/email-send-records-list-response.ts",
           "src/types/email-send-records-retrieve-response.ts",
           "src/types/email-send-rules-list-response.ts",
@@ -156,6 +157,7 @@
           "src/types/sms-accounts-retrieve-response.ts",
           "src/types/sms-accounts-update-response.ts",
           "src/types/sms-providers-initialize-response.ts",
+          "src/types/sms-send-records-create-response201.ts",
           "src/types/sms-send-records-list-response.ts",
           "src/types/sms-send-records-retrieve-response.ts",
           "src/types/sms-send-rules-list-response.ts",
@@ -340,21 +342,21 @@
     "localVersions": []
   },
   "stats": {
-    "totalFiles": 155,
-    "models": 131,
+    "totalFiles": 157,
+    "models": 133,
     "apis": 1,
-    "types": 133
+    "types": 135
   },
   "warnings": [],
   "syncSummary": {
     "dryRun": false,
     "controlPlaneEnabled": true,
-    "writtenFiles": 155,
+    "writtenFiles": 157,
     "skippedScaffoldFiles": 0,
     "skippedUnchangedGeneratedFiles": 0,
     "deletedGeneratedFiles": 0,
     "changeSummaryPath": ".sdkwork/sdkwork-generator-changes.json",
-    "changeFingerprint": "252dd16fb5ac639af7b4f3ed5b1626a6bf00aac87346ef129aaec9a56579b046",
+    "changeFingerprint": "4d63c5967cbf5846510bde9fa1b7f17fd1f89394a71499a8949232b48da6a9a8",
     "changes": {
       "createdGeneratedFiles": [
         "bin/publish-core.mjs",
@@ -385,6 +387,7 @@
         "src/types/email-accounts-retrieve-response.ts",
         "src/types/email-accounts-update-response.ts",
         "src/types/email-providers-initialize-response.ts",
+        "src/types/email-send-records-create-response201.ts",
         "src/types/email-send-records-list-response.ts",
         "src/types/email-send-records-retrieve-response.ts",
         "src/types/email-send-rules-list-response.ts",
@@ -492,6 +495,7 @@
         "src/types/sms-accounts-retrieve-response.ts",
         "src/types/sms-accounts-update-response.ts",
         "src/types/sms-providers-initialize-response.ts",
+        "src/types/sms-send-records-create-response201.ts",
         "src/types/sms-send-records-list-response.ts",
         "src/types/sms-send-records-retrieve-response.ts",
         "src/types/sms-send-rules-list-response.ts",
@@ -557,6 +561,7 @@
             "src/types/email-accounts-retrieve-response.ts",
             "src/types/email-accounts-update-response.ts",
             "src/types/email-providers-initialize-response.ts",
+            "src/types/email-send-records-create-response201.ts",
             "src/types/email-send-records-list-response.ts",
             "src/types/email-send-records-retrieve-response.ts",
             "src/types/email-send-rules-list-response.ts",
@@ -664,6 +669,7 @@
             "src/types/sms-accounts-retrieve-response.ts",
             "src/types/sms-accounts-update-response.ts",
             "src/types/sms-providers-initialize-response.ts",
+            "src/types/sms-send-records-create-response201.ts",
             "src/types/sms-send-records-list-response.ts",
             "src/types/sms-send-records-retrieve-response.ts",
             "src/types/sms-send-rules-list-response.ts",
