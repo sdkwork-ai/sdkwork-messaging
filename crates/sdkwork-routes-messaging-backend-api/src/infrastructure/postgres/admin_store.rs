@@ -1395,21 +1395,22 @@ impl MessagingAdminStore for PostgresMessagingAdminStore {
         let mut final_status = "queued".to_owned();
         if channel == "sms" {
             if let Some(outcome) = self
-                .dispatch_generic_http_sms(subject, command, &resolved_body, &payload_json)
+                .dispatch_sms_provider(subject, command, &resolved_body, &payload_json)
                 .await
             {
                 final_status = outcome.status.to_owned();
                 let finished_at = Utc::now();
                 sqlx::query(
                     "UPDATE messaging_outbound_delivery \
-                     SET provider = 'generic_http', provider_message_id = $2, status = $3, \
-                         error_code = $4, error_message = $5, \
-                         sent_at = CASE WHEN $3 = 'sent' THEN $6 ELSE sent_at END, \
-                         failed_at = CASE WHEN $3 = 'failed' THEN $6 ELSE failed_at END, \
-                         updated_at = $6 \
+                     SET provider = $2, provider_message_id = $3, status = $4, \
+                         error_code = $5, error_message = $6, \
+                         sent_at = CASE WHEN $4 = 'sent' THEN $7 ELSE sent_at END, \
+                         failed_at = CASE WHEN $4 = 'failed' THEN $7 ELSE failed_at END, \
+                         updated_at = $7 \
                      WHERE id = $1",
                 )
                 .bind(delivery_id)
+                .bind(outcome.provider.as_str())
                 .bind(outcome.provider_message_id.as_deref())
                 .bind(outcome.status)
                 .bind(outcome.error_code.as_deref())
@@ -4404,7 +4405,31 @@ impl MessagingAdminStore for PostgresMessagingAdminStore {
     }
 }
 
+struct SmsDispatchAccount {
+    #[allow(dead_code)]
+    account_id: i64,
+    provider: String,
+    config: serde_json::Value,
+    sign_name: Option<String>,
+    secret_ciphertext: Option<String>,
+    secret_key_id: Option<String>,
+}
+
+impl SmsDispatchAccount {
+    fn config_str(&self, keys: &[&str]) -> Option<String> {
+        keys.iter()
+            .find_map(|key| self.config.get(*key))
+            .and_then(|value| match value {
+                serde_json::Value::String(text) => Some(text.trim().to_owned()),
+                serde_json::Value::Number(number) => Some(number.to_string()),
+                _ => None,
+            })
+            .filter(|value| !value.is_empty())
+    }
+}
+
 struct GenericHttpDispatchOutcome {
+    provider: String,
     status: &'static str,
     provider_message_id: Option<String>,
     error_code: Option<String>,
@@ -4450,7 +4475,7 @@ impl PostgresMessagingAdminStore {
         &self,
         subject: &MessagingAdminSubject,
         command: &SendOutboundMessageCommand,
-    ) -> Option<(i64, String, serde_json::Value, Option<String>)> {
+    ) -> Option<SmsDispatchAccount> {
         if let Some(provider) = command
             .provider
             .as_deref()
@@ -4524,9 +4549,10 @@ impl PostgresMessagingAdminStore {
         &self,
         subject: &MessagingAdminSubject,
         account_id: i64,
-    ) -> Option<(i64, String, serde_json::Value, Option<String>)> {
+    ) -> Option<SmsDispatchAccount> {
         let row = sqlx::query(
-            "SELECT provider, config_json FROM messaging_sms_account \
+            "SELECT provider, config_json, secret_ciphertext, secret_key_id \
+             FROM messaging_sms_account \
              WHERE id = $1 AND tenant_id = $2 AND organization_id = $3 \
                AND enabled = TRUE AND deleted_at IS NULL",
         )
@@ -4549,41 +4575,115 @@ impl PostgresMessagingAdminStore {
         .await
         .ok()
         .flatten();
-        Some((account_id, row.get(0), row.get(1), sign_name))
+        Some(SmsDispatchAccount {
+            account_id,
+            provider: row.get(0),
+            config: row.get(1),
+            sign_name,
+            secret_ciphertext: row.get(2),
+            secret_key_id: row.get(3),
+        })
     }
 
-    /// Attempts one `generic_http` SMS dispatch for an already-recorded
-    /// outbound message. `None` means no dispatch was attempted (no
-    /// resolvable generic_http account, or a cloud provider whose
-    /// adapter is not wired here) and the record stays `queued`.
-    async fn dispatch_generic_http_sms(
+    /// Attempts one SMS dispatch for an already-recorded outbound
+    /// message. `None` means no dispatch was attempted (no resolvable
+    /// account, incomplete credentials, or a provider without a wired
+    /// adapter) and the record stays `queued` (sending).
+    async fn dispatch_sms_provider(
         &self,
         subject: &MessagingAdminSubject,
         command: &SendOutboundMessageCommand,
         resolved_body: &str,
         payload_json: &serde_json::Value,
     ) -> Option<GenericHttpDispatchOutcome> {
-        let (_account_id, provider, config, sign_name) =
-            self.resolve_sms_dispatch_account(subject, command).await?;
-        if provider != "generic_http" {
-            return None;
+        let account = self.resolve_sms_dispatch_account(subject, command).await?;
+        match account.provider.as_str() {
+            "generic_http" => {
+                self.dispatch_generic_http_sms(
+                    subject,
+                    command,
+                    resolved_body,
+                    payload_json,
+                    account,
+                )
+                .await
+            }
+            "aliyun" => {
+                self.dispatch_aliyun_sms(subject, command, resolved_body, payload_json, account)
+                    .await
+            }
+            "tencent" => {
+                self.dispatch_tencent_sms(subject, command, resolved_body, payload_json, account)
+                    .await
+            }
+            _ => None,
         }
+    }
+
+    fn decoded_account_secret(
+        &self,
+        subject: &MessagingAdminSubject,
+        account: &SmsDispatchAccount,
+    ) -> Option<String> {
+        let key_id = account.secret_key_id.as_deref()?;
+        let ciphertext = account.secret_ciphertext.as_deref()?;
+        self.secret_codec
+            .decode(
+                &self.channel_secret_context(subject, "sms"),
+                key_id,
+                ciphertext,
+            )
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+    }
+
+    async fn resolve_dispatch_template_binding(
+        &self,
+        subject: &MessagingAdminSubject,
+        template_code: &str,
+        provider: &str,
+    ) -> Option<String> {
+        sqlx::query_scalar::<_, String>(
+            "SELECT tp.provider_template_id FROM messaging_template_provider tp \
+             JOIN messaging_template t ON t.id = tp.template_id \
+             WHERE t.tenant_id = $1 AND t.organization_id = $2 \
+               AND t.template_code = $3 AND t.channel = 'sms' \
+               AND tp.provider = $4 AND tp.sync_status = 'synced' \
+               AND tp.provider_template_id IS NOT NULL \
+             ORDER BY tp.id LIMIT 1",
+        )
+        .bind(subject.tenant_id)
+        .bind(subject.organization_id)
+        .bind(template_code)
+        .bind(provider)
+        .fetch_optional(&self.pool)
+        .await
+        .ok()
+        .flatten()
+        .filter(|value| !value.trim().is_empty())
+    }
+
+    async fn dispatch_generic_http_sms(
+        &self,
+        subject: &MessagingAdminSubject,
+        command: &SendOutboundMessageCommand,
+        resolved_body: &str,
+        payload_json: &serde_json::Value,
+        account: SmsDispatchAccount,
+    ) -> Option<GenericHttpDispatchOutcome> {
+        let provider = account.provider.clone();
+        let sign_name = account.sign_name.clone();
         let failed = |error_code: &str, error_message: String| GenericHttpDispatchOutcome {
+            provider: provider.clone(),
             status: "failed",
             provider_message_id: None,
             error_code: Some(error_code.to_owned()),
             error_message: Some(error_message),
         };
-        let endpoint = ["endpoint", "url", "apiBaseUrl", "api_base_url"]
-            .iter()
-            .find_map(|key| config.get(*key).and_then(serde_json::Value::as_str))
-            .map(str::trim)
-            .filter(|value| !value.is_empty());
+        let endpoint = account.config_str(&["endpoint", "url", "apiBaseUrl", "api_base_url"]);
         let Some(endpoint) = endpoint else {
-            return Some(failed(
-                "provider_not_configured",
-                "generic_http SMS provider account has no endpoint configured".to_owned(),
-            ));
+            // Not configured successfully: stay queued (sending).
+            return None;
         };
         let payload = generic_http_dispatch_payload(
             command.target.trim(),
@@ -4603,12 +4703,11 @@ impl PostgresMessagingAdminStore {
                 ));
             }
         };
-        let mut request = client.post(endpoint).json(&payload);
-        if let Some(token) = ["token", "apiKey", "api_key"]
-            .iter()
-            .find_map(|key| config.get(*key).and_then(serde_json::Value::as_str))
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
+        let mut request = client.post(endpoint.clone()).json(&payload);
+        let config_token = account.config_str(&["token", "apiKey", "api_key"]);
+        if let Some(token) = self
+            .decoded_account_secret(subject, &account)
+            .or(config_token)
         {
             request = request.bearer_auth(token);
         }
@@ -4633,6 +4732,7 @@ impl PostgresMessagingAdminStore {
                         })
                         .map(|text| text.chars().take(256).collect());
                     Some(GenericHttpDispatchOutcome {
+                        provider: provider.clone(),
                         status: "sent",
                         provider_message_id,
                         error_code: None,
@@ -4649,6 +4749,306 @@ impl PostgresMessagingAdminStore {
             Err(error) => Some(failed(
                 "provider_request_failed",
                 format!("generic_http SMS provider request to {endpoint} failed: {error}"),
+            )),
+        }
+    }
+
+    async fn dispatch_aliyun_sms(
+        &self,
+        subject: &MessagingAdminSubject,
+        command: &SendOutboundMessageCommand,
+        resolved_body: &str,
+        payload_json: &serde_json::Value,
+        account: SmsDispatchAccount,
+    ) -> Option<GenericHttpDispatchOutcome> {
+        let provider = account.provider.clone();
+        let failed = |error_code: &str, error_message: String| GenericHttpDispatchOutcome {
+            provider: provider.clone(),
+            status: "failed",
+            provider_message_id: None,
+            error_code: Some(error_code.to_owned()),
+            error_message: Some(error_message),
+        };
+        let (Some(access_key_id), Some(access_key_secret), Some(sign_name)) = (
+            account.config_str(&["accessKeyId", "access_key_id"]),
+            self.decoded_account_secret(subject, &account),
+            account.sign_name.clone(),
+        ) else {
+            // Credentials/signature incomplete: stay queued (sending).
+            return None;
+        };
+        let template_code = command
+            .template_code
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .or_else(|| {
+                payload_json
+                    .get("templateCode")
+                    .and_then(serde_json::Value::as_str)
+            });
+        let Some(template_code) = template_code else {
+            return Some(failed(
+                "provider_template_not_configured",
+                "aliyun SMS dispatch requires a template code".to_owned(),
+            ));
+        };
+        let Some(provider_template_id) = self
+            .resolve_dispatch_template_binding(subject, template_code, "aliyun")
+            .await
+        else {
+            return Some(failed(
+                "provider_template_not_configured",
+                format!(
+                    "no synced template binding exists for provider `aliyun` template `{template_code}`"
+                ),
+            ));
+        };
+        let code = sdkwork_iam_web_adapter::extract_verification_code_from_body(resolved_body);
+        let template_param = match code.as_deref() {
+            Some(code) => serde_json::json!({ "code": code }).to_string(),
+            None => serde_json::json!({ "content": resolved_body }).to_string(),
+        };
+        let region_id = account
+            .config_str(&["region", "regionId", "region_id"])
+            .unwrap_or_else(|| "cn-hangzhou".to_owned());
+        let endpoint = account
+            .config_str(&["endpoint", "url"])
+            .unwrap_or_else(|| "https://dysmsapi.aliyuncs.com".to_owned());
+        let phone_number = command.target.trim().trim_start_matches('+').to_owned();
+        let timestamp = Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
+        let params = sdkwork_iam_web_adapter::aliyun_sms_signed_params(
+            &access_key_id,
+            &access_key_secret,
+            &region_id,
+            &phone_number,
+            &sign_name,
+            &provider_template_id,
+            &template_param,
+            &uuid(),
+            &timestamp,
+        );
+        let client = match reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(5))
+            .build()
+        {
+            Ok(client) => client,
+            Err(error) => {
+                return Some(failed(
+                    "provider_request_failed",
+                    format!("failed to build SMS provider HTTP client: {error}"),
+                ));
+            }
+        };
+        match client.post(&endpoint).form(&params).send().await {
+            Ok(response) => {
+                let http_status = response.status();
+                let body: serde_json::Value = response.json().await.unwrap_or_default();
+                let provider_code = body
+                    .get("Code")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or_default();
+                if http_status.is_success() && provider_code == "OK" {
+                    Some(GenericHttpDispatchOutcome {
+                        provider: provider.clone(),
+                        status: "sent",
+                        provider_message_id: body
+                            .get("BizId")
+                            .and_then(serde_json::Value::as_str)
+                            .map(str::to_owned),
+                        error_code: None,
+                        error_message: None,
+                    })
+                } else {
+                    let message = body
+                        .get("Message")
+                        .and_then(serde_json::Value::as_str)
+                        .unwrap_or("no provider message");
+                    let error_code = if provider_code.is_empty() {
+                        format!("provider_http_{}", http_status.as_u16())
+                    } else {
+                        provider_code.to_owned()
+                    };
+                    Some(failed(
+                        &error_code,
+                        format!("aliyun SMS provider responded {http_status}: {message}"),
+                    ))
+                }
+            }
+            Err(error) => Some(failed(
+                "provider_request_failed",
+                format!("aliyun SMS provider request to {endpoint} failed: {error}"),
+            )),
+        }
+    }
+
+    async fn dispatch_tencent_sms(
+        &self,
+        subject: &MessagingAdminSubject,
+        command: &SendOutboundMessageCommand,
+        resolved_body: &str,
+        payload_json: &serde_json::Value,
+        account: SmsDispatchAccount,
+    ) -> Option<GenericHttpDispatchOutcome> {
+        let provider = account.provider.clone();
+        let failed = |error_code: &str, error_message: String| GenericHttpDispatchOutcome {
+            provider: provider.clone(),
+            status: "failed",
+            provider_message_id: None,
+            error_code: Some(error_code.to_owned()),
+            error_message: Some(error_message),
+        };
+        let (Some(secret_id), Some(app_id), Some(secret_key), Some(sign_name)) = (
+            account.config_str(&["secretId", "secret_id"]),
+            account.config_str(&["appId", "sdkAppId", "sdk_app_id", "app_id"]),
+            self.decoded_account_secret(subject, &account),
+            account.sign_name.clone(),
+        ) else {
+            return None;
+        };
+        let template_code = command
+            .template_code
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .or_else(|| {
+                payload_json
+                    .get("templateCode")
+                    .and_then(serde_json::Value::as_str)
+            });
+        let Some(template_code) = template_code else {
+            return Some(failed(
+                "provider_template_not_configured",
+                "tencent SMS dispatch requires a template code".to_owned(),
+            ));
+        };
+        let Some(provider_template_id) = self
+            .resolve_dispatch_template_binding(subject, template_code, "tencent")
+            .await
+        else {
+            return Some(failed(
+                "provider_template_not_configured",
+                format!(
+                    "no synced template binding exists for provider `tencent` template `{template_code}`"
+                ),
+            ));
+        };
+        let code = sdkwork_iam_web_adapter::extract_verification_code_from_body(resolved_body);
+        let template_params: Vec<String> = match code {
+            Some(code) => vec![code],
+            None => vec![resolved_body.to_owned()],
+        };
+        let region = account
+            .config_str(&["region", "regionId", "region_id"])
+            .unwrap_or_else(|| "ap-guangzhou".to_owned());
+        let endpoint = account
+            .config_str(&["endpoint", "url"])
+            .unwrap_or_else(|| "https://sms.tencentcloudapi.com".to_owned());
+        let host = endpoint
+            .trim_start_matches("https://")
+            .trim_start_matches("http://")
+            .split('/')
+            .next()
+            .unwrap_or("sms.tencentcloudapi.com")
+            .to_owned();
+        let target = command.target.trim();
+        let phone_number = if let Some(rest) = target.strip_prefix('+') {
+            format!("+{rest}")
+        } else if target.len() == 11 && target.bytes().all(|byte| byte.is_ascii_digit()) {
+            format!("+86{target}")
+        } else {
+            target.to_owned()
+        };
+        let payload = serde_json::json!({
+            "PhoneNumberSet": [phone_number],
+            "SdkAppId": app_id,
+            "SignName": sign_name,
+            "TemplateId": provider_template_id,
+            "TemplateParamSet": template_params,
+        })
+        .to_string();
+        let headers = sdkwork_iam_web_adapter::tencent_sms_headers(
+            &secret_id,
+            &secret_key,
+            &region,
+            &host,
+            &payload,
+            Utc::now().timestamp(),
+        );
+        let client = match reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(5))
+            .build()
+        {
+            Ok(client) => client,
+            Err(error) => {
+                return Some(failed(
+                    "provider_request_failed",
+                    format!("failed to build SMS provider HTTP client: {error}"),
+                ));
+            }
+        };
+        let mut request = client.post(&endpoint).body(payload);
+        for (name, value) in headers {
+            request = request.header(name, value);
+        }
+        match request.send().await {
+            Ok(response) => {
+                let http_status = response.status();
+                let body: serde_json::Value = response.json().await.unwrap_or_default();
+                let inner = body.get("Response").cloned().unwrap_or_default();
+                let first_status = inner
+                    .get("SendStatus")
+                    .and_then(serde_json::Value::as_array)
+                    .and_then(|items| items.first())
+                    .cloned()
+                    .unwrap_or_default();
+                let code_value = first_status
+                    .get("Code")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or_default();
+                if http_status.is_success() && code_value == "Ok" {
+                    Some(GenericHttpDispatchOutcome {
+                        provider: provider.clone(),
+                        status: "sent",
+                        provider_message_id: first_status
+                            .get("SerialNo")
+                            .and_then(serde_json::Value::as_str)
+                            .map(str::to_owned),
+                        error_code: None,
+                        error_message: None,
+                    })
+                } else {
+                    let (error_code, error_message) = match inner.get("Error") {
+                        Some(error) => (
+                            error
+                                .get("Code")
+                                .and_then(serde_json::Value::as_str)
+                                .filter(|value| !value.is_empty())
+                                .map(str::to_owned),
+                            error
+                                .get("Message")
+                                .and_then(serde_json::Value::as_str)
+                                .unwrap_or("no provider message")
+                                .to_owned(),
+                        ),
+                        None => (
+                            None,
+                            first_status
+                                .get("Message")
+                                .and_then(serde_json::Value::as_str)
+                                .unwrap_or("no provider message")
+                                .to_owned(),
+                        ),
+                    };
+                    Some(failed(
+                        error_code.as_deref().unwrap_or("provider_error"),
+                        format!("tencent SMS provider responded {http_status}: {error_message}"),
+                    ))
+                }
+            }
+            Err(error) => Some(failed(
+                "provider_request_failed",
+                format!("tencent SMS provider request to {endpoint} failed: {error}"),
             )),
         }
     }
