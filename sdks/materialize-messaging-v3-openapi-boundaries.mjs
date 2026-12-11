@@ -565,6 +565,7 @@ function schemas() {
       sentAt: { type: "string", format: "date-time" },
       deliveredAt: { type: "string", format: "date-time" },
       failedAt: { type: "string", format: "date-time" },
+      payload: { type: "object", additionalProperties: true },
       attempts: {
         type: "array",
         items: { $ref: "#/components/schemas/MessagingSendAttempt" },

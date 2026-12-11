@@ -529,34 +529,46 @@ async fn send_records_and_dashboard_aggregate_real_deliveries() {
         .await
         .expect("send sms record");
 
-    sqlx::query(
-        "INSERT INTO messaging_outbound_delivery \
-         (id, uuid, tenant_id, organization_id, outbound_message_id, channel, provider, \
-          provider_message_id, status, sent_at, delivered_at, created_at) \
-         VALUES (910000000001, 'it-delivery-email-1', $1, $2, $3, 'email', 'enterprise_mail', \
-                 'exmail-1', 'delivered', $4, $4, $4)",
+    // `send_outbound_message` records the first delivery attempt itself;
+    // advance those rows to the simulated provider outcomes.
+    let email_attempt_id: i64 = sqlx::query_scalar(
+        "SELECT id FROM messaging_outbound_delivery \
+         WHERE outbound_message_id = $1 ORDER BY id LIMIT 1",
     )
-    .bind(subject.tenant_id)
-    .bind(subject.organization_id)
     .bind(email_delivered.id.parse::<i64>().unwrap())
+    .fetch_one(&pool)
+    .await
+    .expect("recorded email attempt");
+    sqlx::query(
+        "UPDATE messaging_outbound_delivery \
+         SET provider = 'enterprise_mail', provider_message_id = 'exmail-1', \
+             status = 'delivered', sent_at = $2, delivered_at = $2, updated_at = $2 \
+         WHERE id = $1",
+    )
+    .bind(email_attempt_id)
     .bind(now - chrono::Duration::minutes(5))
     .execute(&pool)
     .await
-    .expect("insert delivered email attempt");
-    sqlx::query(
-        "INSERT INTO messaging_outbound_delivery \
-         (id, uuid, tenant_id, organization_id, outbound_message_id, channel, provider, \
-          status, error_code, error_message, failed_at, created_at) \
-         VALUES (910000000002, 'it-delivery-sms-1', $1, $2, $3, 'sms', 'tencent', \
-                 'failed', 'SMS_1001', 'template not approved', $4, $4)",
+    .expect("advance delivered email attempt");
+    let sms_attempt_id: i64 = sqlx::query_scalar(
+        "SELECT id FROM messaging_outbound_delivery \
+         WHERE outbound_message_id = $1 ORDER BY id LIMIT 1",
     )
-    .bind(subject.tenant_id)
-    .bind(subject.organization_id)
     .bind(sms_failed.id.parse::<i64>().unwrap())
+    .fetch_one(&pool)
+    .await
+    .expect("recorded sms attempt");
+    sqlx::query(
+        "UPDATE messaging_outbound_delivery \
+         SET provider = 'tencent', status = 'failed', error_code = 'SMS_1001', \
+             error_message = 'template not approved', failed_at = $2, updated_at = $2 \
+         WHERE id = $1",
+    )
+    .bind(sms_attempt_id)
     .bind(now - chrono::Duration::minutes(3))
     .execute(&pool)
     .await
-    .expect("insert failed sms attempt");
+    .expect("advance failed sms attempt");
 
     // The delivery worker advances the outbound message status when an attempt
     // reaches a terminal state; the record/dashboard surfaces read that status.

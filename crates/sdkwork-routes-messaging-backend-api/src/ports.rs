@@ -201,6 +201,12 @@ pub struct MessagingSendRecordItem {
     pub sent_at: Option<String>,
     pub delivered_at: Option<String>,
     pub failed_at: Option<String>,
+    /// Full send parameters stored on the outbound message
+    /// (`payload_json`): scenario, scene/template codes, provider and
+    /// provider template binding, and challenge correlation for
+    /// verification-code messages. Surfaced so an operator opening the
+    /// detail can see exactly what was sent without guessing.
+    pub payload: Value,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -1274,7 +1280,8 @@ pub fn parse_provider_account_id(value: Option<&str>) -> Result<Option<String>, 
     Ok(Some(trimmed.to_owned()))
 }
 
-pub fn parse_notification_priority(value: Option<&str>) -> Result<&'static str, String> {    match value.unwrap_or("normal") {
+pub fn parse_notification_priority(value: Option<&str>) -> Result<&'static str, String> {
+    match value.unwrap_or("normal") {
         "low" => Ok("low"),
         "normal" => Ok("normal"),
         "high" => Ok("high"),

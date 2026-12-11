@@ -27,6 +27,7 @@ sdkwork-messaging-delivery-service.workspace = true
 sdkwork-web-core.workspace = true
 sdkwork-web-axum.workspace = true
 sdkwork-iam-web-adapter.workspace = true
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
 
 [dev-dependencies]
 sdkwork-web-contract.workspace = true

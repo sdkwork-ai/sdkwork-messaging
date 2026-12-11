@@ -336,7 +336,7 @@
     },
     {
       "path": "src/types/messaging-send-record.ts",
-      "sha256": "728a1501ac1319389f3b1c23ec6c042a9f711782f5d26f11ed939bd04051e321"
+      "sha256": "e2bf596e8f1d38e01d4c83e23b3f5508c556c4cbc76b4a65dd18af764577ef77"
     },
     {
       "path": "src/types/messaging-sms-account-create-request.ts",

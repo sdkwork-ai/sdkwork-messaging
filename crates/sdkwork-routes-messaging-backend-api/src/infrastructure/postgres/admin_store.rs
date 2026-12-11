@@ -575,6 +575,7 @@ fn send_record_item_from_row(row: &sqlx::postgres::PgRow) -> MessagingSendRecord
         failed_at: row
             .get::<Option<chrono::DateTime<Utc>>, _>("failed_at")
             .map(rfc3339),
+        payload: row.get::<serde_json::Value, _>("payload_json"),
     }
 }
 
@@ -1330,14 +1331,14 @@ impl MessagingAdminStore for PostgresMessagingAdminStore {
         let result = sqlx::query(
             "INSERT INTO messaging_outbound_message \
              (id, uuid, tenant_id, organization_id, message_key, channel, target_hash, target_masked, subject, body, payload_json, idempotency_key, payload_hash, status, created_by) \
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'accepted', $14)",
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'queued', $14)",
         )
         .bind(id)
         .bind(&message_uuid)
         .bind(subject.tenant_id)
         .bind(subject.organization_id)
         .bind(format!("out-{message_uuid}"))
-        .bind(&command.channel)
+        .bind(channel)
         .bind(&target_hash)
         .bind(&target_masked)
         .bind(&resolved_subject)
@@ -1361,13 +1362,82 @@ impl MessagingAdminStore for PostgresMessagingAdminStore {
             ));
         }
 
+        // Record-first delivery: the outbound message above is already
+        // durable in the `queued` (sending) state. Write its first
+        // delivery attempt row now, then call the provider; only an
+        // attempted dispatch may move the record out of `queued`.
+        let delivery_id = self.next_id();
+        let recorded_provider = payload_json
+            .get("provider")
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_owned);
+        let delivery_result = sqlx::query(
+            "INSERT INTO messaging_outbound_delivery \
+             (id, uuid, tenant_id, organization_id, outbound_message_id, channel, provider, status) \
+             VALUES ($1, $2, $3, $4, $5, $6, $7, 'queued')",
+        )
+        .bind(delivery_id)
+        .bind(uuid())
+        .bind(subject.tenant_id)
+        .bind(subject.organization_id)
+        .bind(id)
+        .bind(channel)
+        .bind(recorded_provider.as_deref())
+        .execute(&self.pool)
+        .await
+        .map_err(|error| StoreError::Unavailable(error.to_string()))?;
+        if delivery_result.rows_affected() == 0 {
+            return Err(StoreError::Unavailable(
+                "outbound delivery insert returned no rows".to_owned(),
+            ));
+        }
+
+        let mut final_status = "queued".to_owned();
+        if channel == "sms" {
+            if let Some(outcome) = self
+                .dispatch_generic_http_sms(subject, command, &resolved_body, &payload_json)
+                .await
+            {
+                final_status = outcome.status.to_owned();
+                let finished_at = Utc::now();
+                sqlx::query(
+                    "UPDATE messaging_outbound_delivery \
+                     SET provider = 'generic_http', provider_message_id = $2, status = $3, \
+                         error_code = $4, error_message = $5, \
+                         sent_at = CASE WHEN $3 = 'sent' THEN $6 ELSE sent_at END, \
+                         failed_at = CASE WHEN $3 = 'failed' THEN $6 ELSE failed_at END, \
+                         updated_at = $6 \
+                     WHERE id = $1",
+                )
+                .bind(delivery_id)
+                .bind(outcome.provider_message_id.as_deref())
+                .bind(outcome.status)
+                .bind(outcome.error_code.as_deref())
+                .bind(outcome.error_message.as_deref())
+                .bind(finished_at)
+                .execute(&self.pool)
+                .await
+                .map_err(|error| StoreError::Unavailable(error.to_string()))?;
+                sqlx::query(
+                    "UPDATE messaging_outbound_message \
+                     SET status = $2, updated_at = $3 WHERE id = $1",
+                )
+                .bind(id)
+                .bind(outcome.status)
+                .bind(finished_at)
+                .execute(&self.pool)
+                .await
+                .map_err(|error| StoreError::Unavailable(error.to_string()))?;
+            }
+        }
+
         Ok(OutboundMessageItem {
             id: id.to_string(),
-            channel: command.channel.clone(),
+            channel: channel.to_owned(),
             target_masked,
-            subject: command.subject.clone(),
-            body: command.body.clone(),
-            status: "accepted".to_owned(),
+            subject: resolved_subject,
+            body: resolved_body,
+            status: final_status,
             created_at: rfc3339(Utc::now()),
         })
     }
@@ -1420,7 +1490,7 @@ impl MessagingAdminStore for PostgresMessagingAdminStore {
         .map_err(|error| StoreError::Unavailable(error.to_string()))?;
 
         let rows = sqlx::query(
-            "SELECT m.id, m.channel, m.target_masked, m.subject, LEFT(m.body, 2000) AS body, m.status, \
+            "SELECT m.id, m.channel, m.target_masked, m.subject, LEFT(m.body, 2000) AS body, m.status, m.payload_json, \
                     COALESCE(NULLIF(m.payload_json->>'scenario', ''), 'default') AS scenario, \
                     NULLIF(m.payload_json->>'templateCode', '') AS template_code, \
                     d.provider, d.provider_message_id, d.error_code, d.error_message, \
@@ -1484,7 +1554,7 @@ impl MessagingAdminStore for PostgresMessagingAdminStore {
     ) -> Result<MessagingSendRecordDetail, StoreError> {
         let channel = crate::ports::parse_channel(channel).map_err(StoreError::Invalid)?;
         let row = sqlx::query(
-            "SELECT m.id, m.channel, m.target_masked, m.subject, m.body, m.status, \
+            "SELECT m.id, m.channel, m.target_masked, m.subject, m.body, m.status, m.payload_json, \
                     COALESCE(NULLIF(m.payload_json->>'scenario', ''), 'default') AS scenario, \
                     NULLIF(m.payload_json->>'templateCode', '') AS template_code, \
                     d.provider, d.provider_message_id, d.error_code, d.error_message, \
@@ -3469,10 +3539,9 @@ impl MessagingAdminStore for PostgresMessagingAdminStore {
         if let Err(error) = crate::ports::parse_sms_sign_name(sign_name) {
             return Err(StoreError::Invalid(error));
         }
-        let provider_account_id = crate::ports::parse_provider_account_id(
-            command.provider_account_id.as_deref(),
-        )
-        .map_err(StoreError::Invalid)?;
+        let provider_account_id =
+            crate::ports::parse_provider_account_id(command.provider_account_id.as_deref())
+                .map_err(StoreError::Invalid)?;
         sqlx::query(
             "SELECT id FROM messaging_sms_account \
              WHERE id = $1 AND tenant_id = $2 AND organization_id = $3 AND deleted_at IS NULL",
@@ -4335,7 +4404,255 @@ impl MessagingAdminStore for PostgresMessagingAdminStore {
     }
 }
 
+struct GenericHttpDispatchOutcome {
+    status: &'static str,
+    provider_message_id: Option<String>,
+    error_code: Option<String>,
+    error_message: Option<String>,
+}
+
+/// Builds the body a `generic_http` SMS endpoint receives. Minimal and
+/// documented on the provider account: target phone, rendered content,
+/// signature/template routing metadata and correlation ids copied from
+/// the outbound payload (`scenario`, `sceneCode`, `challengeId`,
+/// `providerTemplateId`).
+fn generic_http_dispatch_payload(
+    target: &str,
+    body: &str,
+    sign_name: Option<&str>,
+    payload_json: &serde_json::Value,
+) -> serde_json::Value {
+    let pick = |key: &str| {
+        payload_json
+            .get(key)
+            .cloned()
+            .unwrap_or(serde_json::Value::Null)
+    };
+    serde_json::json!({
+        "target": target,
+        "phone": target,
+        "content": body,
+        "body": body,
+        "signName": sign_name,
+        "scenario": pick("scenario"),
+        "sceneCode": pick("sceneCode"),
+        "templateCode": pick("templateCode"),
+        "providerTemplateId": pick("providerTemplateId"),
+        "challengeId": pick("challengeId"),
+    })
+}
+
 impl PostgresMessagingAdminStore {
+    /// Resolves the SMS account a send should dispatch through: an
+    /// explicit provider first, then the routing chain for the send
+    /// scenario, then any enabled `generic_http` account.
+    async fn resolve_sms_dispatch_account(
+        &self,
+        subject: &MessagingAdminSubject,
+        command: &SendOutboundMessageCommand,
+    ) -> Option<(i64, String, serde_json::Value, Option<String>)> {
+        if let Some(provider) = command
+            .provider
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+        {
+            let account_id = sqlx::query_scalar::<_, i64>(
+                "SELECT id FROM messaging_sms_account \
+                 WHERE tenant_id = $1 AND organization_id = $2 AND provider = $3 \
+                   AND enabled = TRUE AND deleted_at IS NULL \
+                 ORDER BY id LIMIT 1",
+            )
+            .bind(subject.tenant_id)
+            .bind(subject.organization_id)
+            .bind(provider)
+            .fetch_optional(&self.pool)
+            .await
+            .ok()
+            .flatten();
+            if let Some(account_id) = account_id {
+                return self.sms_dispatch_account_row(subject, account_id).await;
+            }
+        }
+
+        let scenario = match command.scenario.as_deref() {
+            Some("verification_code") => "verification_code",
+            Some("system_notification") => "system_notification",
+            Some("marketing") => "marketing",
+            _ => "default",
+        };
+        let chain_value = sqlx::query_scalar::<_, serde_json::Value>(
+            "SELECT chain_json FROM messaging_sms_send_rule \
+             WHERE tenant_id = $1 AND organization_id = $2 AND scenario = $3 \
+               AND enabled = TRUE \
+             ORDER BY id LIMIT 1",
+        )
+        .bind(subject.tenant_id)
+        .bind(subject.organization_id)
+        .bind(scenario)
+        .fetch_optional(&self.pool)
+        .await
+        .ok()
+        .flatten();
+        if let Some(chain_value) = chain_value {
+            if let Some(step) = chain_steps(&chain_value)
+                .into_iter()
+                .find(|step| step.enabled)
+            {
+                if let Some(resolved) = self.sms_dispatch_account_row(subject, step.id).await {
+                    return Some(resolved);
+                }
+            }
+        }
+
+        let account_id = sqlx::query_scalar::<_, i64>(
+            "SELECT id FROM messaging_sms_account \
+             WHERE tenant_id = $1 AND organization_id = $2 AND provider = 'generic_http' \
+               AND enabled = TRUE AND deleted_at IS NULL \
+             ORDER BY id LIMIT 1",
+        )
+        .bind(subject.tenant_id)
+        .bind(subject.organization_id)
+        .fetch_optional(&self.pool)
+        .await
+        .ok()
+        .flatten()?;
+        self.sms_dispatch_account_row(subject, account_id).await
+    }
+
+    async fn sms_dispatch_account_row(
+        &self,
+        subject: &MessagingAdminSubject,
+        account_id: i64,
+    ) -> Option<(i64, String, serde_json::Value, Option<String>)> {
+        let row = sqlx::query(
+            "SELECT provider, config_json FROM messaging_sms_account \
+             WHERE id = $1 AND tenant_id = $2 AND organization_id = $3 \
+               AND enabled = TRUE AND deleted_at IS NULL",
+        )
+        .bind(account_id)
+        .bind(subject.tenant_id)
+        .bind(subject.organization_id)
+        .fetch_optional(&self.pool)
+        .await
+        .ok()??;
+        let sign_name = sqlx::query_scalar::<_, String>(
+            "SELECT sign_name FROM messaging_sms_signature \
+             WHERE account_id = $1 AND tenant_id = $2 AND organization_id = $3 \
+               AND enabled = TRUE \
+             ORDER BY id LIMIT 1",
+        )
+        .bind(account_id)
+        .bind(subject.tenant_id)
+        .bind(subject.organization_id)
+        .fetch_optional(&self.pool)
+        .await
+        .ok()
+        .flatten();
+        Some((account_id, row.get(0), row.get(1), sign_name))
+    }
+
+    /// Attempts one `generic_http` SMS dispatch for an already-recorded
+    /// outbound message. `None` means no dispatch was attempted (no
+    /// resolvable generic_http account, or a cloud provider whose
+    /// adapter is not wired here) and the record stays `queued`.
+    async fn dispatch_generic_http_sms(
+        &self,
+        subject: &MessagingAdminSubject,
+        command: &SendOutboundMessageCommand,
+        resolved_body: &str,
+        payload_json: &serde_json::Value,
+    ) -> Option<GenericHttpDispatchOutcome> {
+        let (_account_id, provider, config, sign_name) =
+            self.resolve_sms_dispatch_account(subject, command).await?;
+        if provider != "generic_http" {
+            return None;
+        }
+        let failed = |error_code: &str, error_message: String| GenericHttpDispatchOutcome {
+            status: "failed",
+            provider_message_id: None,
+            error_code: Some(error_code.to_owned()),
+            error_message: Some(error_message),
+        };
+        let endpoint = ["endpoint", "url", "apiBaseUrl", "api_base_url"]
+            .iter()
+            .find_map(|key| config.get(*key).and_then(serde_json::Value::as_str))
+            .map(str::trim)
+            .filter(|value| !value.is_empty());
+        let Some(endpoint) = endpoint else {
+            return Some(failed(
+                "provider_not_configured",
+                "generic_http SMS provider account has no endpoint configured".to_owned(),
+            ));
+        };
+        let payload = generic_http_dispatch_payload(
+            command.target.trim(),
+            resolved_body,
+            sign_name.as_deref(),
+            payload_json,
+        );
+        let client = match reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(5))
+            .build()
+        {
+            Ok(client) => client,
+            Err(error) => {
+                return Some(failed(
+                    "provider_request_failed",
+                    format!("failed to build SMS provider HTTP client: {error}"),
+                ));
+            }
+        };
+        let mut request = client.post(endpoint).json(&payload);
+        if let Some(token) = ["token", "apiKey", "api_key"]
+            .iter()
+            .find_map(|key| config.get(*key).and_then(serde_json::Value::as_str))
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+        {
+            request = request.bearer_auth(token);
+        }
+        match request.send().await {
+            Ok(response) => {
+                let status = response.status();
+                if status.is_success() {
+                    let provider_message_id = response
+                        .json::<serde_json::Value>()
+                        .await
+                        .ok()
+                        .and_then(|value| {
+                            ["id", "messageId", "requestId", "bizId", "code"]
+                                .iter()
+                                .find_map(|key| value.get(*key))
+                                .map(|item| match item {
+                                    serde_json::Value::String(text) => text.clone(),
+                                    serde_json::Value::Number(number) => number.to_string(),
+                                    _ => String::new(),
+                                })
+                                .filter(|text| !text.is_empty())
+                        })
+                        .map(|text| text.chars().take(256).collect());
+                    Some(GenericHttpDispatchOutcome {
+                        status: "sent",
+                        provider_message_id,
+                        error_code: None,
+                        error_message: None,
+                    })
+                } else {
+                    let detail = response.text().await.unwrap_or_default();
+                    Some(failed(
+                        &format!("provider_http_{}", status.as_u16()),
+                        format!("generic_http SMS provider responded {status}: {detail}"),
+                    ))
+                }
+            }
+            Err(error) => Some(failed(
+                "provider_request_failed",
+                format!("generic_http SMS provider request to {endpoint} failed: {error}"),
+            )),
+        }
+    }
+
     async fn template_channel(
         &self,
         subject: &MessagingAdminSubject,
@@ -4616,5 +4933,28 @@ mod tests {
     fn keyword_patterns_escape_like_metacharacters() {
         assert_eq!(escape_like_pattern("100%_done\\"), "100\\%\\_done\\\\");
         assert_eq!(escape_like_pattern("plain"), "plain");
+    }
+
+    #[test]
+    fn generic_http_dispatch_payload_carries_content_and_correlation() {
+        let payload = generic_http_dispatch_payload(
+            "13800000000",
+            "您的验证码为 123456",
+            Some("SDKWork"),
+            &serde_json::json!({
+                "scenario": "verification_code",
+                "sceneCode": "REGISTER",
+                "templateCode": "verification_code",
+                "providerTemplateId": "SMS_001",
+                "challengeId": "challenge-1",
+            }),
+        );
+        assert_eq!(payload["target"], "13800000000");
+        assert_eq!(payload["content"], "您的验证码为 123456");
+        assert_eq!(payload["signName"], "SDKWork");
+        assert_eq!(payload["scenario"], "verification_code");
+        assert_eq!(payload["sceneCode"], "REGISTER");
+        assert_eq!(payload["providerTemplateId"], "SMS_001");
+        assert_eq!(payload["challengeId"], "challenge-1");
     }
 }

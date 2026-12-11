@@ -403,6 +403,16 @@ export function SendRecordsPage({ channel, service }: SdkworkMessagingSendRecord
                   </details>
                 ) : null}
               </section>
+              {detail.payload && Object.keys(detail.payload).length > 0 ? (
+                <section>
+                  <h3 className="text-sm font-semibold text-slate-800 dark:text-white">
+                    {t("admin.notify.records.detail.parameters")}
+                  </h3>
+                  <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-[11px] text-slate-600 dark:bg-white/5 dark:text-slate-300">
+                    {JSON.stringify(detail.payload, null, 2)}
+                  </pre>
+                </section>
+              ) : null}
               {detail.errorMessage ? (
                 <section className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
                   <p className="font-medium">{detail.errorCode ?? "error"}</p>

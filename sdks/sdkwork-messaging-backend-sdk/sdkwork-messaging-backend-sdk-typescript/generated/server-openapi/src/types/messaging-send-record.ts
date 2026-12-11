@@ -20,5 +20,6 @@ export interface MessagingSendRecord {
   sentAt?: string;
   deliveredAt?: string;
   failedAt?: string;
+  payload?: Record<string, unknown>;
   attempts?: MessagingSendAttempt[];
 }

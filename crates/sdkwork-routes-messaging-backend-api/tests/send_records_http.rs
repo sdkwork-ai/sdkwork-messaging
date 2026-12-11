@@ -160,34 +160,47 @@ async fn send_record_and_dashboard_routes_return_the_contract_envelope() {
         )
         .await
         .expect("create sms record");
-    sqlx::query(
-        "INSERT INTO messaging_outbound_delivery \
-         (id, uuid, tenant_id, organization_id, outbound_message_id, channel, provider, \
-          provider_message_id, status, sent_at, delivered_at, created_at) \
-         VALUES (920000000001, 'http-delivery-email', $1, $2, $3, 'email', 'enterprise_mail', \
-                 'exmail-http', 'delivered', $4, $4, $4)",
+    // `send_outbound_message` now records the first delivery attempt
+    // itself (queued, before any provider call); simulate the provider
+    // outcome by updating that row, exactly as dispatch does.
+    let email_attempt_id: i64 = sqlx::query_scalar(
+        "SELECT id FROM messaging_outbound_delivery \
+         WHERE outbound_message_id = $1 ORDER BY id LIMIT 1",
     )
-    .bind(subject.tenant_id)
-    .bind(subject.organization_id)
     .bind(email.id.parse::<i64>().unwrap())
+    .fetch_one(&pool)
+    .await
+    .expect("recorded email attempt");
+    sqlx::query(
+        "UPDATE messaging_outbound_delivery \
+         SET provider = 'enterprise_mail', provider_message_id = 'exmail-http', \
+             status = 'delivered', sent_at = $2, delivered_at = $2, updated_at = $2 \
+         WHERE id = $1",
+    )
+    .bind(email_attempt_id)
     .bind(now - chrono::Duration::minutes(2))
     .execute(&pool)
     .await
-    .expect("insert email attempt");
-    sqlx::query(
-        "INSERT INTO messaging_outbound_delivery \
-         (id, uuid, tenant_id, organization_id, outbound_message_id, channel, provider, \
-          status, error_code, error_message, failed_at, created_at) \
-         VALUES (920000000002, 'http-delivery-sms', $1, $2, $3, 'sms', 'tencent', \
-                 'failed', 'SMS_1001', 'template not approved', $4, $4)",
+    .expect("advance email attempt");
+    let sms_attempt_id: i64 = sqlx::query_scalar(
+        "SELECT id FROM messaging_outbound_delivery \
+         WHERE outbound_message_id = $1 ORDER BY id LIMIT 1",
     )
-    .bind(subject.tenant_id)
-    .bind(subject.organization_id)
     .bind(sms.id.parse::<i64>().unwrap())
+    .fetch_one(&pool)
+    .await
+    .expect("recorded sms attempt");
+    sqlx::query(
+        "UPDATE messaging_outbound_delivery \
+         SET provider = 'tencent', status = 'failed', error_code = 'SMS_1001', \
+             error_message = 'template not approved', failed_at = $2, updated_at = $2 \
+         WHERE id = $1",
+    )
+    .bind(sms_attempt_id)
     .bind(now - chrono::Duration::minutes(1))
     .execute(&pool)
     .await
-    .expect("insert sms attempt");
+    .expect("advance sms attempt");
     sqlx::query("UPDATE messaging_outbound_message SET status = 'delivered' WHERE id = $1")
         .bind(email.id.parse::<i64>().unwrap())
         .execute(&pool)
@@ -231,6 +244,15 @@ async fn send_record_and_dashboard_routes_return_the_contract_envelope() {
     );
     assert_eq!(body["data"]["item"]["body"], "<p>Your code is 123456</p>");
     assert_eq!(body["data"]["item"]["bodyText"], "Your code is 123456");
+    // The detail exposes the full send parameters, not just the body.
+    assert_eq!(
+        body["data"]["item"]["payload"]["scenario"],
+        "verification_code"
+    );
+    assert_eq!(
+        body["data"]["item"]["payload"]["templateCode"],
+        "verification_code"
+    );
 
     let (status, body, _) = get_json(
         router.clone(),

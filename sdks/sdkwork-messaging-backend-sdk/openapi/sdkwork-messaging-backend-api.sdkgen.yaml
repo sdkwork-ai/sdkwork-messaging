@@ -9544,6 +9544,10 @@
             "type": "string",
             "format": "date-time"
           },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true
+          },
           "attempts": {
             "type": "array",
             "items": {
