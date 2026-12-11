@@ -70,7 +70,9 @@ pub async fn assemble_business_routes() -> Result<ApiAssembly, String> {
 
     let admin_store = allocate_admin_store(pool.clone()).await?;
 
-    let DatabasePool::Postgres(app_pool, _) = pool.clone();
+    let DatabasePool::Postgres(app_pool, _) = pool.clone() else {
+        return Err("messaging requires a PostgreSQL database pool".to_owned());
+    };
     let app_router = sdkwork_routes_messaging_app_api::app_messaging_router_with_pool(app_pool);
     let router =
         wrap_router_with_web_framework_from_env(gateway_mount(admin_store).merge(app_router)).await;
