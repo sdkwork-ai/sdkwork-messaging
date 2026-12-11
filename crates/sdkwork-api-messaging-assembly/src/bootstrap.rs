@@ -70,8 +70,17 @@ pub async fn assemble_business_routes() -> Result<ApiAssembly, String> {
 
     let admin_store = allocate_admin_store(pool.clone()).await?;
 
-    let router = wrap_router_with_web_framework_from_env(gateway_mount(admin_store)).await;
-    let routes = gateway_route_manifest().routes().to_vec();
+    let DatabasePool::Postgres(app_pool, _) = pool.clone();
+    let app_router = sdkwork_routes_messaging_app_api::app_messaging_router_with_pool(app_pool);
+    let router =
+        wrap_router_with_web_framework_from_env(gateway_mount(admin_store).merge(app_router)).await;
+    let mut routes = gateway_route_manifest().routes().to_vec();
+    routes.extend(
+        sdkwork_routes_messaging_app_api::app_route_manifest()
+            .routes()
+            .iter()
+            .cloned(),
+    );
 
     ApiAssemblyContribution::from_manifest(
         "sdkwork-messaging",

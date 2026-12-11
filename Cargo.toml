@@ -5,6 +5,7 @@ members = [
     "crates/sdkwork-messaging-delivery-service",
     "crates/sdkwork-messaging-delivery-repository-sqlx",
     "crates/sdkwork-routes-messaging-backend-api",
+    "crates/sdkwork-routes-messaging-app-api",
     "crates/sdkwork-api-messaging-assembly",
 ]
 
@@ -32,6 +33,7 @@ exit = "warn"
 sdkwork-messaging-database-host = { path = "crates/sdkwork-messaging-database-host" }
 sdkwork-messaging-delivery-service = { path = "crates/sdkwork-messaging-delivery-service" }
 sdkwork-routes-messaging-backend-api = { path = "crates/sdkwork-routes-messaging-backend-api" }
+sdkwork-routes-messaging-app-api = { path = "crates/sdkwork-routes-messaging-app-api" }
 sdkwork-api-messaging-assembly = { path = "crates/sdkwork-api-messaging-assembly" }
 axum = { version = "0.8", features = ["ws"] }
 tower = { version = "0.5", features = ["util"] }

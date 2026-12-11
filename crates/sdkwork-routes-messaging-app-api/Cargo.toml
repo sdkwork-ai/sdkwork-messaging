@@ -1,0 +1,28 @@
+[package]
+rust-version.workspace = true
+name = "sdkwork-routes-messaging-app-api"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "SDKWork messaging app API route crate (verification codes)."
+
+
+[lints]
+workspace = true
+[lib]
+name = "sdkwork_routes_messaging_app_api"
+path = "src/lib.rs"
+
+[dependencies]
+axum.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+sqlx.workspace = true
+tokio.workspace = true
+sdkwork-utils-rust.workspace = true
+sdkwork-web-core.workspace = true
+sdkwork-iam-web-adapter.workspace = true
+
+[dev-dependencies]
+tower.workspace = true

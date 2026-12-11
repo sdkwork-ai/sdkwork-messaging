@@ -7,12 +7,23 @@
   "crateDir": "crates/sdkwork-api-messaging-assembly",
   "routeCrates": [
     {
+      "packageName": "sdkwork-routes-messaging-app-api",
+      "memberDir": "crates/sdkwork-routes-messaging-app-api",
+      "libName": "sdkwork_routes_messaging_app_api",
+      "surface": "app-api",
+      "pathPrefix": null,
+      "mountOrder": 0,
+      "componentRef": "crates/sdkwork-routes-messaging-app-api/specs/component.spec.json",
+      "routeManifestRef": "sdks/_route-manifests/app-api/sdkwork-routes-messaging-app-api.route-manifest.json",
+      "sourceRef": "crates/sdkwork-routes-messaging-app-api/Cargo.toml"
+    },
+    {
       "packageName": "sdkwork-routes-messaging-backend-api",
       "memberDir": "crates/sdkwork-routes-messaging-backend-api",
       "libName": "sdkwork_routes_messaging_backend_api",
       "surface": "backend-api",
       "pathPrefix": null,
-      "mountOrder": 0,
+      "mountOrder": 1,
       "componentRef": "crates/sdkwork-routes-messaging-backend-api/specs/component.spec.json",
       "routeManifestRef": "sdks/_route-manifests/backend-api/sdkwork-routes-messaging-backend-api.route-manifest.json",
       "sourceRef": "crates/sdkwork-routes-messaging-backend-api/Cargo.toml"
