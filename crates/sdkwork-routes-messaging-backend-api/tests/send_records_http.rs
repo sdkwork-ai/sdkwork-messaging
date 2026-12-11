@@ -359,3 +359,175 @@ async fn send_record_and_dashboard_routes_return_the_contract_envelope() {
         .await
         .expect("drop throwaway schema");
 }
+
+/// With an SMTP account configured, an admin email send dispatches over
+/// SMTP and the recorded delivery flips to `sent` with the provider
+/// recorded — the record existed (queued) before the call.
+#[tokio::test]
+#[ignore = "requires SDKWORK_MESSAGING_TEST_DATABASE_URL (PostgreSQL)"]
+async fn email_dispatch_via_smtp_records_sent() {
+    use std::io::{BufRead, BufReader, Write};
+
+    use sdkwork_routes_messaging_backend_api::ports::SendOutboundMessageCommand;
+
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind mock smtp");
+    let mock_port = listener.local_addr().expect("mock smtp addr").port();
+    let captured = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
+    let captured_sink = captured.clone();
+    std::thread::spawn(move || {
+        if let Ok((mut stream, _)) = listener.accept() {
+            let mut reader = BufReader::new(stream.try_clone().expect("clone stream"));
+            let mut seen = String::new();
+            let mut write_line = |line: &str| {
+                let _ = stream.write_all(format!("{line}\r\n").as_bytes());
+                let _ = stream.flush();
+            };
+            write_line("220 mock.smtp ready");
+            let mut line = String::new();
+            loop {
+                line.clear();
+                match reader.read_line(&mut line) {
+                    Ok(0) | Err(_) => break,
+                    Ok(_) => {
+                        seen.push_str(&line);
+                        let upper = line.to_ascii_uppercase();
+                        if upper.starts_with("EHLO") || upper.starts_with("HELO") {
+                            write_line("250 mock.smtp");
+                        } else if upper.starts_with("MAIL FROM") || upper.starts_with("RCPT TO") {
+                            write_line("250 OK");
+                        } else if upper.trim() == "DATA" {
+                            write_line("354 End data with <CR><LF>.<CR><LF>");
+                            loop {
+                                line.clear();
+                                match reader.read_line(&mut line) {
+                                    Ok(0) | Err(_) => break,
+                                    Ok(_) => {
+                                        seen.push_str(&line);
+                                        if line.trim() == "." {
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                            write_line("250 queued");
+                        } else if upper.starts_with("QUIT") {
+                            write_line("221 Bye");
+                            break;
+                        } else {
+                            write_line("250 OK");
+                        }
+                    }
+                }
+            }
+            *captured_sink.lock().expect("capture lock") = seen;
+        }
+    });
+
+    let database_url = database_url();
+    let mut admin = PgConnection::connect(&database_url)
+        .await
+        .expect("connect integration database");
+    let schema = unique_schema();
+    sqlx::raw_sql(sqlx::AssertSqlSafe(format!("CREATE SCHEMA {schema}")))
+        .execute(&mut admin)
+        .await
+        .expect("create throwaway schema");
+    let options = PgConnectOptions::from_str(&database_url)
+        .expect("parse database URL")
+        .options([("search_path", schema.as_str())]);
+    let pool = PgPoolOptions::new()
+        .max_connections(4)
+        .connect_with(options)
+        .await
+        .expect("connect schema");
+    sqlx::raw_sql(BASELINE_DDL)
+        .execute(&pool)
+        .await
+        .expect("apply baseline");
+    let store = Arc::new(PostgresMessagingAdminStore::new(pool.clone()));
+    let subject = subject();
+
+    sqlx::query(
+        "INSERT INTO messaging_email_account \
+         (id, uuid, tenant_id, organization_id, name, provider, config_json, enabled) \
+         VALUES (930000000001, 'test-smtp-account', $1, $2, 'Mock SMTP', 'smtp', $3, TRUE)",
+    )
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .bind(serde_json::json!({
+        "transport": "smtp",
+        "host": "127.0.0.1",
+        "port": mock_port.to_string(),
+        "encryption": "none"
+    }))
+    .execute(&pool)
+    .await
+    .expect("insert smtp account");
+    sqlx::query(
+        "INSERT INTO messaging_email_sender \
+         (id, uuid, tenant_id, organization_id, account_id, from_address, from_name, enabled) \
+         VALUES (930000000002, 'test-smtp-sender', $1, $2, 930000000001, \
+                 'no-reply@example.com', 'SDKWork', TRUE)",
+    )
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .execute(&pool)
+    .await
+    .expect("insert email sender");
+    sqlx::query(
+        "INSERT INTO messaging_email_send_rule \
+         (id, uuid, tenant_id, organization_id, scenario, chain_json, enabled) \
+         VALUES (930000000003, 'test-smtp-rule', $1, $2, 'verification_code', $3, TRUE)",
+    )
+    .bind(subject.tenant_id)
+    .bind(subject.organization_id)
+    .bind(serde_json::json!([{ "id": "930000000002", "enabled": true }]))
+    .execute(&pool)
+    .await
+    .expect("insert email send rule");
+
+    let sent = store
+        .send_outbound_message(
+            &subject,
+            &SendOutboundMessageCommand {
+                channel: "email".to_owned(),
+                target: "user@example.com".to_owned(),
+                subject: Some("Your verification code".to_owned()),
+                body: "<p>Your code is 654321</p>".to_owned(),
+                payload: None,
+                scenario: Some("verification_code".to_owned()),
+                template_code: None,
+                provider: None,
+            },
+            "smtp-dispatch-1",
+        )
+        .await
+        .expect("send email record");
+    assert_eq!(sent.status, "sent", "email dispatch must flip to sent");
+
+    let delivery_status: String = sqlx::query_scalar(
+        "SELECT status FROM messaging_outbound_delivery WHERE outbound_message_id = $1 \
+         ORDER BY id DESC LIMIT 1",
+    )
+    .bind(sent.id.parse::<i64>().unwrap())
+    .fetch_one(&pool)
+    .await
+    .expect("delivery row");
+    assert_eq!(delivery_status, "sent");
+
+    let captured_data = captured.lock().expect("capture lock").clone();
+    assert!(
+        captured_data.contains("654321"),
+        "smtp data must carry the body: {captured_data}"
+    );
+    assert!(
+        captured_data.contains("RCPT TO:<user@example.com>"),
+        "smtp envelope must target the recipient: {captured_data}"
+    );
+
+    pool.close().await;
+    sqlx::raw_sql(sqlx::AssertSqlSafe(format!("DROP SCHEMA {schema} CASCADE")))
+        .execute(&mut admin)
+        .await
+        .expect("drop throwaway schema");
+}

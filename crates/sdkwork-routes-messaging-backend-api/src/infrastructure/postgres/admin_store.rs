@@ -1393,11 +1393,22 @@ impl MessagingAdminStore for PostgresMessagingAdminStore {
         }
 
         let mut final_status = "queued".to_owned();
-        if channel == "sms" {
-            if let Some(outcome) = self
-                .dispatch_sms_provider(subject, command, &resolved_body, &payload_json)
+        let dispatch_outcome = if channel == "sms" {
+            self.dispatch_sms_provider(subject, command, &resolved_body, &payload_json)
                 .await
-            {
+        } else if channel == "email" {
+            self.dispatch_email_provider(
+                subject,
+                command,
+                resolved_subject.as_deref(),
+                &resolved_body,
+            )
+            .await
+        } else {
+            None
+        };
+        if dispatch_outcome.is_some() {
+            if let Some(outcome) = dispatch_outcome {
                 final_status = outcome.status.to_owned();
                 let finished_at = Utc::now();
                 sqlx::query(
@@ -4405,6 +4416,28 @@ impl MessagingAdminStore for PostgresMessagingAdminStore {
     }
 }
 
+struct EmailDispatchAccount {
+    provider: String,
+    config: serde_json::Value,
+    secret_ciphertext: Option<String>,
+    secret_key_id: Option<String>,
+    from_address: Option<String>,
+    from_name: Option<String>,
+}
+
+impl EmailDispatchAccount {
+    fn config_str(&self, keys: &[&str]) -> Option<String> {
+        keys.iter()
+            .find_map(|key| self.config.get(*key))
+            .and_then(|value| match value {
+                serde_json::Value::String(text) => Some(text.trim().to_owned()),
+                serde_json::Value::Number(number) => Some(number.to_string()),
+                _ => None,
+            })
+            .filter(|value| !value.is_empty())
+    }
+}
+
 struct SmsDispatchAccount {
     #[allow(dead_code)]
     account_id: i64,
@@ -4625,16 +4658,264 @@ impl PostgresMessagingAdminStore {
         subject: &MessagingAdminSubject,
         account: &SmsDispatchAccount,
     ) -> Option<String> {
-        let key_id = account.secret_key_id.as_deref()?;
-        let ciphertext = account.secret_ciphertext.as_deref()?;
+        self.decoded_secret_parts(
+            subject,
+            "sms",
+            account.secret_ciphertext.as_deref(),
+            account.secret_key_id.as_deref(),
+        )
+    }
+
+    fn decoded_secret_parts(
+        &self,
+        subject: &MessagingAdminSubject,
+        channel: &str,
+        ciphertext: Option<&str>,
+        key_id: Option<&str>,
+    ) -> Option<String> {
+        let key_id = key_id?;
+        let ciphertext = ciphertext?;
         self.secret_codec
             .decode(
-                &self.channel_secret_context(subject, "sms"),
+                &self.channel_secret_context(subject, channel),
                 key_id,
                 ciphertext,
             )
             .ok()
             .filter(|value| !value.trim().is_empty())
+    }
+
+    async fn resolve_email_dispatch_account(
+        &self,
+        subject: &MessagingAdminSubject,
+        command: &SendOutboundMessageCommand,
+    ) -> Option<EmailDispatchAccount> {
+        // Explicit provider: its first enabled sender identity.
+        if let Some(provider) = command
+            .provider
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+        {
+            let sender_id = sqlx::query_scalar::<_, i64>(
+                "SELECT s.id FROM messaging_email_sender s \
+                 JOIN messaging_email_account a ON a.id = s.account_id \
+                 WHERE a.tenant_id = $1 AND a.organization_id = $2 AND a.provider = $3 \
+                   AND a.enabled = TRUE AND a.deleted_at IS NULL \
+                   AND s.enabled = TRUE AND s.deleted_at IS NULL \
+                 ORDER BY s.id LIMIT 1",
+            )
+            .bind(subject.tenant_id)
+            .bind(subject.organization_id)
+            .bind(provider)
+            .fetch_optional(&self.pool)
+            .await
+            .ok()
+            .flatten();
+            if let Some(sender_id) = sender_id {
+                if let Some(resolved) = self
+                    .email_dispatch_account_for_sender(subject, sender_id)
+                    .await
+                {
+                    return Some(resolved);
+                }
+            }
+        }
+
+        // Routing chain for the send scenario, then any enabled sender.
+        let scenario = match command.scenario.as_deref() {
+            Some("verification_code") => "verification_code",
+            Some("system_notification") => "system_notification",
+            Some("marketing") => "marketing",
+            _ => "default",
+        };
+        let chain_value = sqlx::query_scalar::<_, serde_json::Value>(
+            "SELECT chain_json FROM messaging_email_send_rule \
+             WHERE tenant_id = $1 AND organization_id = $2 AND scenario = $3 \
+               AND enabled = TRUE \
+             ORDER BY id LIMIT 1",
+        )
+        .bind(subject.tenant_id)
+        .bind(subject.organization_id)
+        .bind(scenario)
+        .fetch_optional(&self.pool)
+        .await
+        .ok()
+        .flatten();
+        if let Some(chain_value) = chain_value {
+            for step in chain_steps(&chain_value) {
+                if !step.enabled {
+                    continue;
+                }
+                if let Some(resolved) = self
+                    .email_dispatch_account_for_sender(subject, step.id)
+                    .await
+                {
+                    return Some(resolved);
+                }
+            }
+        }
+
+        let sender_id = sqlx::query_scalar::<_, i64>(
+            "SELECT s.id FROM messaging_email_sender s \
+             JOIN messaging_email_account a ON a.id = s.account_id \
+             WHERE s.tenant_id = $1 AND s.organization_id = $2 \
+               AND s.enabled = TRUE AND s.deleted_at IS NULL \
+               AND a.enabled = TRUE AND a.deleted_at IS NULL \
+             ORDER BY s.id LIMIT 1",
+        )
+        .bind(subject.tenant_id)
+        .bind(subject.organization_id)
+        .fetch_optional(&self.pool)
+        .await
+        .ok()
+        .flatten()?;
+        self.email_dispatch_account_for_sender(subject, sender_id)
+            .await
+    }
+
+    async fn email_dispatch_account_for_sender(
+        &self,
+        subject: &MessagingAdminSubject,
+        sender_id: i64,
+    ) -> Option<EmailDispatchAccount> {
+        let row = sqlx::query(
+            "SELECT a.provider, a.config_json, a.secret_ciphertext, a.secret_key_id, \
+                    s.from_address, s.from_name \
+             FROM messaging_email_sender s \
+             JOIN messaging_email_account a ON a.id = s.account_id \
+             WHERE s.id = $1 AND s.tenant_id = $2 AND s.organization_id = $3 \
+               AND s.enabled = TRUE AND s.deleted_at IS NULL \
+               AND a.enabled = TRUE AND a.deleted_at IS NULL",
+        )
+        .bind(sender_id)
+        .bind(subject.tenant_id)
+        .bind(subject.organization_id)
+        .fetch_optional(&self.pool)
+        .await
+        .ok()??;
+        Some(EmailDispatchAccount {
+            provider: row.get(0),
+            config: row.get(1),
+            secret_ciphertext: row.get(2),
+            secret_key_id: row.get(3),
+            from_address: row.get(4),
+            from_name: row.get(5),
+        })
+    }
+
+    /// Attempts one email dispatch for an already-recorded outbound
+    /// message. `None` means no dispatch was attempted (no resolvable
+    /// account or incomplete configuration) and the record stays
+    /// `queued`.
+    async fn dispatch_email_provider(
+        &self,
+        subject: &MessagingAdminSubject,
+        command: &SendOutboundMessageCommand,
+        resolved_subject: Option<&str>,
+        resolved_body: &str,
+    ) -> Option<GenericHttpDispatchOutcome> {
+        let account = self
+            .resolve_email_dispatch_account(subject, command)
+            .await?;
+        let provider = account.provider.clone();
+        let failed = |error_code: &str, error_message: String| GenericHttpDispatchOutcome {
+            provider: provider.clone(),
+            status: "failed",
+            provider_message_id: None,
+            error_code: Some(error_code.to_owned()),
+            error_message: Some(error_message),
+        };
+        let from_address = account
+            .from_address
+            .clone()
+            .filter(|value| !value.trim().is_empty())
+            .or_else(|| account.config_str(&["fromAddress", "from_address", "username", "user"]))?;
+        let subject_line = resolved_subject
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .unwrap_or("Notification");
+        let secret = self.decoded_secret_parts(
+            subject,
+            "email",
+            account.secret_ciphertext.as_deref(),
+            account.secret_key_id.as_deref(),
+        );
+        let transport = account
+            .config_str(&["transport"])
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        let http_providers = ["sendgrid", "resend", "mailgun", "postmark"];
+
+        if transport == "http_api" || http_providers.contains(&provider.as_str()) {
+            if !http_providers.contains(&provider.as_str()) {
+                return None;
+            }
+            let secret = secret?;
+            return match sdkwork_iam_web_adapter::send_email_http_api(
+                &provider,
+                &account.config,
+                Some(secret.as_str()),
+                &from_address,
+                account.from_name.as_deref(),
+                command.target.trim(),
+                subject_line,
+                resolved_body,
+            )
+            .await
+            {
+                Ok(provider_message_id) => Some(GenericHttpDispatchOutcome {
+                    provider: provider.clone(),
+                    status: "sent",
+                    provider_message_id,
+                    error_code: None,
+                    error_message: None,
+                }),
+                Err(error) => Some(failed("provider_request_failed", error)),
+            };
+        }
+
+        // SMTP-family providers.
+        let host = account.config_str(&["host", "smtpHost", "smtp_host"])?;
+        let encryption = sdkwork_iam_web_adapter::SmtpEncryption::from_config(
+            account.config_str(&["encryption"]).as_deref(),
+        );
+        let port = account
+            .config_str(&["port", "smtpPort", "smtp_port"])
+            .and_then(|value| value.parse::<u16>().ok())
+            .unwrap_or_else(|| encryption.default_port());
+        let configured_username = account.config_str(&["username", "user", "account"]);
+        if configured_username.is_some() && secret.is_none() {
+            return None;
+        }
+        let username =
+            configured_username.or_else(|| secret.as_ref().map(|_| from_address.clone()));
+        let smtp_config = sdkwork_iam_web_adapter::SmtpDeliveryConfig {
+            host,
+            port,
+            encryption,
+            username,
+            secret,
+        };
+        match sdkwork_iam_web_adapter::send_email_smtp(
+            smtp_config,
+            &from_address,
+            account.from_name.as_deref(),
+            command.target.trim(),
+            subject_line,
+            resolved_body,
+        )
+        .await
+        {
+            Ok(provider_message_id) => Some(GenericHttpDispatchOutcome {
+                provider: provider.clone(),
+                status: "sent",
+                provider_message_id,
+                error_code: None,
+                error_message: None,
+            }),
+            Err(error) => Some(failed("provider_smtp_error", error)),
+        }
     }
 
     async fn resolve_dispatch_template_binding(
