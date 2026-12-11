@@ -4720,6 +4720,41 @@ impl PostgresMessagingAdminStore {
                     return Some(resolved);
                 }
             }
+            // An explicit provider must never silently fall through to a
+            // different provider's sender: resolve the account itself
+            // (sender taken from its configured username, if any).
+            let row = sqlx::query(
+                "SELECT provider, config_json, secret_ciphertext, secret_key_id \
+                 FROM messaging_email_account \
+                 WHERE tenant_id = $1 AND organization_id = $2 AND provider = $3 \
+                   AND enabled = TRUE AND deleted_at IS NULL \
+                 ORDER BY id LIMIT 1",
+            )
+            .bind(subject.tenant_id)
+            .bind(subject.organization_id)
+            .bind(provider)
+            .fetch_optional(&self.pool)
+            .await
+            .ok()
+            .flatten();
+            if let Some(row) = row {
+                let config: serde_json::Value = row.get(1);
+                let from_address = config
+                    .get("username")
+                    .and_then(serde_json::Value::as_str)
+                    .map(str::trim)
+                    .filter(|value| !value.is_empty())
+                    .map(str::to_owned);
+                return Some(EmailDispatchAccount {
+                    provider: row.get(0),
+                    config,
+                    secret_ciphertext: row.get(2),
+                    secret_key_id: row.get(3),
+                    from_address,
+                    from_name: None,
+                });
+            }
+            return None;
         }
 
         // Routing chain for the send scenario, then any enabled sender.
@@ -4871,6 +4906,7 @@ impl PostgresMessagingAdminStore {
                     error_code: None,
                     error_message: None,
                 }),
+                Err(error) if error.starts_with("not_configured:") => None,
                 Err(error) => Some(failed("provider_request_failed", error)),
             };
         }
