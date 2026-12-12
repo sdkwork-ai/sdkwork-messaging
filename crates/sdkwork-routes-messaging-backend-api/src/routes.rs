@@ -58,9 +58,10 @@ impl<S: Send + Sync> FromRequestParts<S> for MessagingAdminSubject {
                     "tenant scope is not numeric",
                 )
             })?;
-        let organization_id = context
-            .organization_id()
-            .and_then(|value| value.parse::<i64>().ok())
+        // Canonical numeric organization scope: string-plane enterprise
+        // ids project deterministically instead of collapsing to 0.
+        let organization_id = sdkwork_utils_rust::organization_scope_id(context.organization_id())
+            .and_then(|value| i64::try_from(value).ok())
             .unwrap_or(0);
         let operator_id = context
             .user_id()
