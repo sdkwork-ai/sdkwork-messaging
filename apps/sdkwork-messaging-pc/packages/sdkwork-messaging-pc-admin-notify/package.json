@@ -31,7 +31,6 @@
   "dependencies": {
     "@sdkwork/messaging-backend-sdk": "workspace:*",
     "lucide-react": "catalog:",
-    "react": "catalog:",
     "react-i18next": "catalog:",
     "@sdkwork/messaging-pc-core": "workspace:*"
   },
