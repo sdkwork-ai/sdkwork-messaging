@@ -93,7 +93,9 @@
   "pnpm": {
     "overrides": {
       "@sdkwork/sdk-common": "workspace:*",
-      "@sdkwork/utils": "workspace:*"
+      "@sdkwork/utils": "workspace:*",
+      "react": "19.3.1",
+      "react-dom": "19.3.1"
     }
   }
 }
