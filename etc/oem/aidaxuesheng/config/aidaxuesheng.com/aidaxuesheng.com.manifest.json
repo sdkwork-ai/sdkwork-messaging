@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.oem.surface-config-set",
+  "oem": {
+    "key": "aidaxuesheng",
+    "domain": "aidaxuesheng.com",
+    "bindingSha256": "80e41a7cb12074225850aff75de9b574d143ef5cf7ddd0dd952ba4c8865f7dfd",
+    "bindingPath": "etc/oem/aidaxuesheng/oem.json"
+  },
+  "files": [
+    {
+      "file": "aidaxuesheng.com.sdkwork-messaging-pc.cloud.demo.env",
+      "format": "vite",
+      "profileId": "cloud.demo",
+      "runtimeTarget": "browser",
+      "sha256": "e10086af5b92bd5c9ca3238ca2f5a621008e611fed62ffb335555d6577806827",
+      "surfaceId": "sdkwork-messaging-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-messaging-pc.cloud.development.env",
+      "format": "vite",
+      "profileId": "cloud.development",
+      "runtimeTarget": "browser",
+      "sha256": "c715a14deff7a32ec48ba71a1d7c89d8cb1e2e1cef387a2005e7a0366869a5f9",
+      "surfaceId": "sdkwork-messaging-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-messaging-pc.cloud.production.env",
+      "format": "vite",
+      "profileId": "cloud.production",
+      "runtimeTarget": "browser",
+      "sha256": "64d839d5294242680367685209e2ae0022690d0ef79d39a66c5af2d1c1ee3091",
+      "surfaceId": "sdkwork-messaging-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-messaging-pc.cloud.staging.env",
+      "format": "vite",
+      "profileId": "cloud.staging",
+      "runtimeTarget": "browser",
+      "sha256": "02e242de78c383b9b01f906a2b6a6cfe185d887d15c92917bf855b741aaed531",
+      "surfaceId": "sdkwork-messaging-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-messaging-pc.cloud.test.env",
+      "format": "vite",
+      "profileId": "cloud.test",
+      "runtimeTarget": "browser",
+      "sha256": "8aebb31952adaf384ca36d985833702836051e35f5ab2b5865ba8376b40d8945",
+      "surfaceId": "sdkwork-messaging-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-messaging-pc.standalone.demo.env",
+      "format": "vite",
+      "profileId": "standalone.demo",
+      "runtimeTarget": "browser",
+      "sha256": "b23523d0a0a87eb502b196b626a95dd299aecf897808f3d9ce8ca064826e6678",
+      "surfaceId": "sdkwork-messaging-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-messaging-pc.standalone.development.env",
+      "format": "vite",
+      "profileId": "standalone.development",
+      "runtimeTarget": "browser",
+      "sha256": "6438dc031173c1f03875296e916d9fe2c411a06c93fdfae50864d43b1ddab6b7",
+      "surfaceId": "sdkwork-messaging-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-messaging-pc.standalone.production.env",
+      "format": "vite",
+      "profileId": "standalone.production",
+      "runtimeTarget": "browser",
+      "sha256": "dd2716381b92394d0a68f8085db3aee9ead0553b24d3b6c61551d1a4876408e7",
+      "surfaceId": "sdkwork-messaging-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-messaging-pc.standalone.staging.env",
+      "format": "vite",
+      "profileId": "standalone.staging",
+      "runtimeTarget": "browser",
+      "sha256": "b261bb5be0737ab31102d533e8cedaed3ce12ffe244a71ba88e73b0449966ecd",
+      "surfaceId": "sdkwork-messaging-pc"
+    },
+    {
+      "file": "aidaxuesheng.com.sdkwork-messaging-pc.standalone.test.env",
+      "format": "vite",
+      "profileId": "standalone.test",
+      "runtimeTarget": "browser",
+      "sha256": "8b6cf7a8e89c26606f1f263ae261ff0545a3ba9ec48c366a336efacf80091242",
+      "surfaceId": "sdkwork-messaging-pc"
+    }
+  ]
+}

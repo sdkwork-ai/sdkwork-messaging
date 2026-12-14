@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.oem.surface-config-set",
+  "oem": {
+    "key": "birdcoder",
+    "domain": "birdcoder.com",
+    "bindingSha256": "2acbb74e725051dce3a5638df0e295abdb0f37d43d5ffd04993446e8b37634d6",
+    "bindingPath": "etc/oem/birdcoder/oem.json"
+  },
+  "files": [
+    {
+      "file": "birdcoder.com.sdkwork-messaging-pc.cloud.demo.env",
+      "format": "vite",
+      "profileId": "cloud.demo",
+      "runtimeTarget": "browser",
+      "sha256": "d9d89cc2a2a4124856ba846b382194288720b5237770c9f9df1d6bc404dc85f5",
+      "surfaceId": "sdkwork-messaging-pc"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-messaging-pc.cloud.development.env",
+      "format": "vite",
+      "profileId": "cloud.development",
+      "runtimeTarget": "browser",
+      "sha256": "2d12610c3fca1cd88e7b1492e1ea5f172cf7d9947b816783ddf18a37e0815fd2",
+      "surfaceId": "sdkwork-messaging-pc"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-messaging-pc.cloud.production.env",
+      "format": "vite",
+      "profileId": "cloud.production",
+      "runtimeTarget": "browser",
+      "sha256": "138a7cfb4383bff9299c0727051b57ea8318572c9c39bf91b5fe262b5daf5414",
+      "surfaceId": "sdkwork-messaging-pc"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-messaging-pc.cloud.staging.env",
+      "format": "vite",
+      "profileId": "cloud.staging",
+      "runtimeTarget": "browser",
+      "sha256": "9d8940f618d3d550c2bab23c3f524be846e128962ba08b9a915cf64d212de860",
+      "surfaceId": "sdkwork-messaging-pc"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-messaging-pc.cloud.test.env",
+      "format": "vite",
+      "profileId": "cloud.test",
+      "runtimeTarget": "browser",
+      "sha256": "8936730ac3360e68532939c74a832877f5ede35021cea27014040a14b299a23f",
+      "surfaceId": "sdkwork-messaging-pc"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-messaging-pc.standalone.demo.env",
+      "format": "vite",
+      "profileId": "standalone.demo",
+      "runtimeTarget": "browser",
+      "sha256": "231e8f9ef6d858c64e8cf1898e2c963b5247a6affcdef00473475171355c8613",
+      "surfaceId": "sdkwork-messaging-pc"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-messaging-pc.standalone.development.env",
+      "format": "vite",
+      "profileId": "standalone.development",
+      "runtimeTarget": "browser",
+      "sha256": "89daae142c1dbc5be0e38ed68061a8644368dd344a0391076bb4d78800c064d8",
+      "surfaceId": "sdkwork-messaging-pc"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-messaging-pc.standalone.production.env",
+      "format": "vite",
+      "profileId": "standalone.production",
+      "runtimeTarget": "browser",
+      "sha256": "0bb855cfe5d52f99205ed352985201003d217adac763a72cfb4f372ac972ee9c",
+      "surfaceId": "sdkwork-messaging-pc"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-messaging-pc.standalone.staging.env",
+      "format": "vite",
+      "profileId": "standalone.staging",
+      "runtimeTarget": "browser",
+      "sha256": "49f27bc08e8aa19d85e39e0d036d504633502a49cade54acf6f92e50bebf8a5e",
+      "surfaceId": "sdkwork-messaging-pc"
+    },
+    {
+      "file": "birdcoder.com.sdkwork-messaging-pc.standalone.test.env",
+      "format": "vite",
+      "profileId": "standalone.test",
+      "runtimeTarget": "browser",
+      "sha256": "1c681cfe31779d59c354deba8890f5c223ecc4dd9b771ac109f78e94b69873d4",
+      "surfaceId": "sdkwork-messaging-pc"
+    }
+  ]
+}
