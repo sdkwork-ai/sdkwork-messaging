@@ -26,9 +26,9 @@ pub struct MessagingAppRouterState {
 }
 
 /// Tenant/organization scope resolved from the authenticated context.
-/// Verification codes are pre-auth for the end user, but the API itself
-/// is dual-token: the bootstrap Access-Token carries the tenant scope
-/// the challenge is issued under (tenant identity is server-resolved).
+/// Verification codes are pre-session credential-entry commands: the
+/// bootstrap Access-Token carries the tenant scope the challenge is issued
+/// under (tenant identity is server-resolved) and no user session exists yet.
 #[derive(Clone, Debug)]
 pub struct MessagingAppSubject {
     pub tenant_id: i64,

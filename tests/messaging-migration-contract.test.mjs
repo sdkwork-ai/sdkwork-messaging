@@ -127,7 +127,11 @@ function assertSdkFamily({ family, authority, owner, prefix, expectedOperationId
     assert.equal(operation["x-sdkwork-api-authority"], authority);
     assert.ok(operation["x-sdkwork-domain"]);
     assert.ok(operation["x-sdkwork-resource"]);
-    assert.ok(operation["x-sdkwork-permission"] || operation["x-sdkwork-public"]);
+    assert.ok(
+      operation["x-sdkwork-permission"]
+        || operation["x-sdkwork-public"]
+        || operation["x-sdkwork-auth-mode"] === "credential-entry-bootstrap",
+    );
     assert.ok(operation["x-sdkwork-source-route-crate"]);
     assert.ok(operation["x-sdkwork-server-request-id"], `${operation.operationId} must use server-owned requestId`);
   }

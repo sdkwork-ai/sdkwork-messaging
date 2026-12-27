@@ -1,7 +1,7 @@
 import type { MessagingNotification } from './messaging-notification';
 import type { PageInfo } from './page-info';
 
-export interface MessagingNotificationsListResponse {
+export interface NotificationsListResponse {
   code: 0;
   data: unknown & { items: MessagingNotification[]; pageInfo: PageInfo; };
   /** Server-owned request correlation id. */

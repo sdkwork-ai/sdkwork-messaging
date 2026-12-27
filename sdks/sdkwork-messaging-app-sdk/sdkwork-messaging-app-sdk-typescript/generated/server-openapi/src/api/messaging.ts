@@ -28,7 +28,7 @@ export class MessagingVerificationCodesApi {
       },
       {}
     );
-    return this.client.request<MessagingVerificationCodeResponse>(appApiPath(`/messaging/verification_codes`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), sdkworkUnwrapKind: 'item' });
+    return this.client.request<MessagingVerificationCodeResponse>(appApiPath(`/messaging/verification_codes`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), accessTokenOnly: true, sdkworkUnwrapKind: 'item' });
   }
 
 /** messaging.verificationCodes.verify */
@@ -39,7 +39,7 @@ export class MessagingVerificationCodesApi {
       },
       {}
     );
-    return this.client.request<MessagingVerificationCodeVerifyResponse>(appApiPath(`/messaging/verification_codes/verify`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), sdkworkUnwrapKind: 'item' });
+    return this.client.request<MessagingVerificationCodeVerifyResponse>(appApiPath(`/messaging/verification_codes/verify`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), accessTokenOnly: true, sdkworkUnwrapKind: 'item' });
   }
 }
 

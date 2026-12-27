@@ -176,6 +176,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-app-api",
         "x-sdkwork-domain": "messaging",
@@ -332,6 +333,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-app-api",
         "x-sdkwork-domain": "messaging",
@@ -496,6 +498,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-app-api",
         "x-sdkwork-domain": "messaging",
@@ -652,6 +655,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-app-api",
         "x-sdkwork-domain": "messaging",
@@ -799,6 +803,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-app-api",
         "x-sdkwork-domain": "messaging",
@@ -935,6 +940,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-app-api",
         "x-sdkwork-domain": "messaging",
@@ -1078,15 +1084,15 @@
         },
         "security": [
           {
-            "AuthToken": [],
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "credential-entry-bootstrap",
+        "x-sdkwork-forbid-credential-headers": true,
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-app-api",
         "x-sdkwork-domain": "messaging",
         "x-sdkwork-resource": "messaging.verificationCodes",
-        "x-sdkwork-permission": "messaging.verificationCodes.post",
         "x-sdkwork-tenant-scope": "tenant",
         "x-sdkwork-data-scope": "organization",
         "x-sdkwork-audit-event": "messaging.verification_codes.create",
@@ -1235,15 +1241,15 @@
         },
         "security": [
           {
-            "AuthToken": [],
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "credential-entry-bootstrap",
+        "x-sdkwork-forbid-credential-headers": true,
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-app-api",
         "x-sdkwork-domain": "messaging",
         "x-sdkwork-resource": "messaging.verificationCodes",
-        "x-sdkwork-permission": "messaging.verificationCodes.post",
         "x-sdkwork-tenant-scope": "tenant",
         "x-sdkwork-data-scope": "organization",
         "x-sdkwork-audit-event": "messaging.verification_codes.verify",

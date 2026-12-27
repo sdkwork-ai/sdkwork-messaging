@@ -30,8 +30,11 @@ const FAMILIES = [
       route("POST", "/app/v3/api/messaging/announcements/{announcementId}/acknowledge", "messaging.announcements.acknowledge", "messaging.announcements", "messaging.announcements.acknowledge", null, "MessagingAnnouncementReceiptResponse", true, [pathParameter("announcementId")]),
       route("POST", "/app/v3/api/messaging/push_devices", "messaging.pushDevices.register", "messaging.pushDevices", "messaging.push_devices.register", "MessagingPushDeviceRegisterRequest", "MessagingPushDeviceResponse", true),
       route("DELETE", "/app/v3/api/messaging/push_devices/{deviceId}", "messaging.pushDevices.unregister", "messaging.pushDevices", "messaging.push_devices.unregister", null, "MessagingPushDeviceUnregisterResponse", true, [pathParameter("deviceId")]),
-      route("POST", "/app/v3/api/messaging/verification_codes", "messaging.verificationCodes.create", "messaging.verificationCodes", "messaging.verification_codes.create", "MessagingVerificationCodeCreateRequest", "MessagingVerificationCodeResponse", true),
-      route("POST", "/app/v3/api/messaging/verification_codes/verify", "messaging.verificationCodes.verify", "messaging.verificationCodes", "messaging.verification_codes.verify", "MessagingVerificationCodeVerifyRequest", "MessagingVerificationCodeVerifyResponse", true),
+      // Pre-session verification-code commands: IAM login, registration, and
+      // password-reset flows call these before any user session exists. They
+      // carry only the bootstrap Access-Token, never a dual-token session.
+      route("POST", "/app/v3/api/messaging/verification_codes", "messaging.verificationCodes.create", "messaging.verificationCodes", "messaging.verification_codes.create", "MessagingVerificationCodeCreateRequest", "MessagingVerificationCodeResponse", true, [], null, false, "credential-entry-bootstrap"),
+      route("POST", "/app/v3/api/messaging/verification_codes/verify", "messaging.verificationCodes.verify", "messaging.verificationCodes", "messaging.verification_codes.verify", "MessagingVerificationCodeVerifyRequest", "MessagingVerificationCodeVerifyResponse", true, [], null, false, "credential-entry-bootstrap"),
     ],
   },
   {
@@ -143,7 +146,7 @@ async function writeText(filePath, value) {
   await writeFile(filePath, value, "utf8");
 }
 
-function route(method, routePath, operationId, resource, auditEvent, requestSchema, responseSchema, idempotent, parameters = [], permission = null, pageable = true) {
+function route(method, routePath, operationId, resource, auditEvent, requestSchema, responseSchema, idempotent, parameters = [], permission = null, pageable = true, auth = null) {
   return {
     method,
     path: routePath,
@@ -156,6 +159,7 @@ function route(method, routePath, operationId, resource, auditEvent, requestSche
     parameters,
     permission,
     pageable,
+    auth,
   };
 }
 
@@ -1097,6 +1101,8 @@ function schemasForFamily(family) {
 }
 
 function operation(family, routeItem) {
+  const authMode = routeItem.auth ?? family.auth;
+  const credentialEntryBootstrap = authMode === "credential-entry-bootstrap";
   const op = {
     tags: [family.tag],
     summary: routeItem.operationId,
@@ -1116,13 +1122,19 @@ function operation(family, routeItem) {
             200: jsonResponse(routeItem.responseSchema),
             ...problemResponses(),
           },
-    security: security(),
+    security: credentialEntryBootstrap ? [{ AccessToken: [] }] : security(),
+    "x-sdkwork-auth-mode": authMode,
+    ...(credentialEntryBootstrap ? { "x-sdkwork-forbid-credential-headers": true } : {}),
     "x-sdkwork-owner": OWNER,
     "x-sdkwork-api-authority": family.apiAuthority,
     "x-sdkwork-domain": family.domain,
     "x-sdkwork-resource": routeItem.resource,
-    "x-sdkwork-permission":
-      routeItem.permission ?? `${routeItem.resource}.${routeItem.method.toLowerCase()}`,
+    ...(credentialEntryBootstrap
+      ? {}
+      : {
+          "x-sdkwork-permission":
+            routeItem.permission ?? `${routeItem.resource}.${routeItem.method.toLowerCase()}`,
+        }),
     "x-sdkwork-tenant-scope": "tenant",
     "x-sdkwork-data-scope": "organization",
     "x-sdkwork-audit-event": routeItem.auditEvent,
@@ -1199,7 +1211,7 @@ function routeManifest(family) {
       operationId: routeItem.operationId,
       tags: [family.tag],
       auth: {
-        mode: family.auth,
+        mode: routeItem.auth ?? family.auth,
         required: true,
       },
       handler: {

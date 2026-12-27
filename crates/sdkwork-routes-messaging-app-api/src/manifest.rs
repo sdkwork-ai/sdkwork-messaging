@@ -3,21 +3,23 @@
 use sdkwork_web_core::{HttpMethod, HttpRoute, HttpRouteManifest};
 
 const HTTP_ROUTES: &[HttpRoute] = &[
-    HttpRoute::dual_token(
+    // Verification codes are pre-session commands used by IAM login,
+    // registration, and password reset. They carry the bootstrap Access-Token
+    // only; requiring a user session or RBAC permission would break the
+    // unauthenticated login/registration flow.
+    HttpRoute::credential_entry_bootstrap(
         HttpMethod::Post,
         "/app/v3/api/messaging/verification_codes",
         "messaging",
         "messaging.verificationCodes.create",
     )
-    .with_required_permission("messaging.verificationCodes.post")
     .with_idempotent(true),
-    HttpRoute::dual_token(
+    HttpRoute::credential_entry_bootstrap(
         HttpMethod::Post,
         "/app/v3/api/messaging/verification_codes/verify",
         "messaging",
         "messaging.verificationCodes.verify",
     )
-    .with_required_permission("messaging.verificationCodes.post")
     .with_idempotent(true),
 ];
 
@@ -27,4 +29,39 @@ pub fn app_route_manifest() -> HttpRouteManifest {
 
 pub fn route_definitions() -> &'static [HttpRoute] {
     HTTP_ROUTES
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sdkwork_web_core::RouteAuth;
+
+    #[test]
+    fn verification_routes_are_credential_entry_bootstrap() {
+        for route in route_definitions() {
+            assert_eq!(
+                route.auth,
+                RouteAuth::CredentialEntryBootstrap,
+                "{} must accept bootstrap Access-Token without a user session",
+                route.operation_id
+            );
+            assert!(
+                route.forbid_credential_headers,
+                "{} must reject session credential headers",
+                route.operation_id
+            );
+            assert!(
+                route.required_permission.is_none(),
+                "{} must not require an RBAC permission before login",
+                route.operation_id
+            );
+        }
+    }
+
+    #[test]
+    fn route_manifest_validates_auth_for_app_surface() {
+        app_route_manifest()
+            .validate_route_auth_for_surfaces(&sdkwork_web_core::WebRequestContextProfile::default())
+            .expect("messaging app routes must pass surface auth validation");
+    }
 }

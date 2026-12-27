@@ -176,6 +176,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -321,6 +322,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -495,6 +497,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -640,6 +643,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -814,6 +818,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -959,6 +964,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -1133,6 +1139,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -1278,6 +1285,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -1497,6 +1505,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -1641,6 +1650,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -1797,6 +1807,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -2006,6 +2017,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -2150,6 +2162,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -2306,6 +2319,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -2452,6 +2466,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -2616,6 +2631,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -2772,6 +2788,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -2946,6 +2963,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -3091,6 +3109,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -3266,6 +3285,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -3420,6 +3440,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -3554,6 +3575,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -3710,6 +3732,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -3883,6 +3906,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -4028,6 +4052,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -4203,6 +4228,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -4357,6 +4383,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -4491,6 +4518,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -4655,6 +4683,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -4816,6 +4845,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -4990,6 +5020,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -5135,6 +5166,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -5310,6 +5342,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -5464,6 +5497,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -5598,6 +5632,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -5754,6 +5789,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -5927,6 +5963,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -6072,6 +6109,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -6247,6 +6285,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -6401,6 +6440,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -6535,6 +6575,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -6699,6 +6740,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -6860,6 +6902,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -7068,6 +7111,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -7213,6 +7257,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -7388,6 +7433,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -7542,6 +7588,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -7676,6 +7723,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -7828,6 +7876,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -7984,6 +8033,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",
@@ -8159,6 +8209,7 @@
             "AccessToken": []
           }
         ],
+        "x-sdkwork-auth-mode": "dual-token",
         "x-sdkwork-owner": "sdkwork-messaging",
         "x-sdkwork-api-authority": "sdkwork-messaging-backend-api",
         "x-sdkwork-domain": "messaging",

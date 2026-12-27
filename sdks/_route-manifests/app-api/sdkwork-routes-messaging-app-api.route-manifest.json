@@ -220,7 +220,7 @@
         "messaging"
       ],
       "auth": {
-        "mode": "dual-token",
+        "mode": "credential-entry-bootstrap",
         "required": true
       },
       "handler": {
@@ -253,7 +253,7 @@
         "messaging"
       ],
       "auth": {
-        "mode": "dual-token",
+        "mode": "credential-entry-bootstrap",
         "required": true
       },
       "handler": {

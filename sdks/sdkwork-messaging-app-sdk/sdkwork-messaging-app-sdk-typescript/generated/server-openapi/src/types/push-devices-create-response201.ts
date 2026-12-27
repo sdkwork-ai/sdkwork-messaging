@@ -1,6 +1,6 @@
 import type { MessagingPushDeviceResponse } from './messaging-push-device-response';
 
-export interface MessagingPushDevicesCreateResponse201 {
+export interface PushDevicesCreateResponse201 {
   code: 0;
   data: unknown & { item: MessagingPushDeviceResponse; };
   /** Server-owned request correlation id. */
