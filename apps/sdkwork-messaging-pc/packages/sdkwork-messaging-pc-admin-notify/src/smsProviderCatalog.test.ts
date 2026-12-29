@@ -15,7 +15,14 @@ const SEED_PATH = fileURLToPath(
     import.meta.url,
   ),
 );
-const SEED_SQL = readFileSync(SEED_PATH, "utf8");
+const OEM_SEED_PATH = fileURLToPath(
+  new URL(
+    "../../../../../database/seeds/oems/birdcoder/002_sms_brand_identity.sql",
+    import.meta.url,
+  ),
+);
+const OEM_SEED_SQL = readFileSync(OEM_SEED_PATH, "utf8");
+const SEED_SQL = `${readFileSync(SEED_PATH, "utf8")}\n${OEM_SEED_SQL}`;
 
 const SEED_TENANT_ID = 100001;
 const SEED_ORGANIZATION_ID = 0;
@@ -85,7 +92,7 @@ interface SeedRuleRow {
 const ACCOUNT_ROW =
   /\(\s*(\d+),\s*'([^']+)',\s*(\d+),\s*(\d+),\s*'([^']*)',\s*'([a-z0-9_]+)',\s*'(\{[^']*\})'::jsonb,\s*(TRUE|FALSE),/gu;
 const SIGNATURE_ROW =
-  /\(\s*(\d+),\s*'([^']+)',\s*(\d+),\s*(\d+),\s*(\d+),\s*'([^']+)',\s*(TRUE|FALSE),\s*(TRUE|FALSE),/gu;
+  /\(\s*(\d+),\s*'([^']+)',\s*(\d+),\s*(\d+),\s*'([^']+)',\s*'([^']+)',\s*(TRUE|FALSE),\s*(TRUE|FALSE)\)/gu;
 const RULE_ROW =
   /\(\s*(\d+),\s*'([^']+)',\s*(\d+),\s*(\d+),\s*'([a-z_]+)',\s*'(\[[^']*\])'::jsonb,\s*(TRUE|FALSE),/gu;
 
@@ -203,11 +210,11 @@ describe("SMS channel initialization seed", () => {
     const accounts = readSeedAccounts();
     const signatures = readSeedSignatures();
     expect(signatures).toHaveLength(accounts.length);
-    const accountIds = accounts.map((row) => row.id);
+    const accountUuids = accounts.map((row) => row.uuid);
     for (const signature of signatures) {
       expect(signature.tenantId).toBe(SEED_TENANT_ID);
       expect(signature.organizationId).toBe(SEED_ORGANIZATION_ID);
-      expect(accountIds).toContain(signature.accountId);
+      expect(accountUuids).toContain(signature.accountId);
       expect(signature.signName).toBe("BirdCoder");
       // Signatures ship enabled with their accounts so every provider is
       // initialized on install; the operator renames the placeholder into the
@@ -226,14 +233,14 @@ describe("SMS channel initialization seed", () => {
     const tencentAccount = accounts.find((row) => row.provider === "tencent");
     expect(tencentAccount, "tencent sms account").toBeDefined();
     const tencentSignature = signatures.find(
-      (row) => row.accountId === tencentAccount!.id,
+      (row) => row.accountId === tencentAccount!.uuid,
     );
     expect(tencentSignature).toBeDefined();
     // The default marker must agree with the chain head, or the console would
     // tell the operator to edit a signature that is not actually first.
     const defaults = signatures.filter((row) => row.isDefault === "TRUE");
     expect(defaults).toHaveLength(1);
-    expect(defaults[0].accountId).toBe(tencentAccount!.id);
+    expect(defaults[0].accountId).toBe(tencentAccount!.uuid);
     expect(defaults[0].enabled).toBe("TRUE");
     const expectedChain = [
       tencentSignature!.id,
@@ -260,7 +267,7 @@ describe("SMS channel initialization seed", () => {
     expect(account?.config.region).toBe("ap-guangzhou");
 
     const signature = readSeedSignatures().find(
-      (row) => row.accountId === account!.id,
+      (row) => row.accountId === account!.uuid,
     );
     expect(signature?.signName).toBe("BirdCoder");
     expect(signature?.enabled).toBe("TRUE");

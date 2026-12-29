@@ -19,6 +19,10 @@ const SEED_COMMON_EMAIL: &str =
     include_str!("../../../database/seeds/common/002_email_provider_defaults.sql");
 const SEED_COMMON_SMS: &str =
     include_str!("../../../database/seeds/common/003_sms_provider_defaults.sql");
+const SEED_OEM_EMAIL: &str =
+    include_str!("../../../database/seeds/oems/birdcoder/001_email_brand_identity.sql");
+const SEED_OEM_SMS: &str =
+    include_str!("../../../database/seeds/oems/birdcoder/002_sms_brand_identity.sql");
 
 const SEED_ZH_TEMPLATES: &str =
     include_str!("../../../database/seeds/locales/zh-CN/001_message_templates.sql");
@@ -135,6 +139,8 @@ async fn apply_standard_profile(pool: &PgPool) {
         SEED_COMMON_BOOTSTRAP,
         SEED_COMMON_EMAIL,
         SEED_COMMON_SMS,
+        SEED_OEM_EMAIL,
+        SEED_OEM_SMS,
         SEED_ZH_TEMPLATES,
         SEED_ZH_BINDINGS,
         SEED_EN_TEMPLATES,

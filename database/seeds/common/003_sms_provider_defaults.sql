@@ -3,14 +3,16 @@
 -- manifest (`apps/sdkwork-messaging-pc/agent.app.config.json#backend`).
 --
 -- Purpose: a fresh installation already lists every supported SMS provider in
--- `/admin/notify/sms`, each with the provider's documented endpoint and region,
--- a signature bound to its account, and the four scenario routing chains.
+-- `/admin/notify/sms`, each with the provider's documented endpoint and region
+-- and the four scenario routing chains. Signature identities are inserted by
+-- the selected OEM seed (`seeds/oems/<key>/`) with the reserved ids referenced
+-- below.
 --
--- All eight providers are seeded **enabled** with an enabled signature, so the
--- installation is fully initialized out of the box: the operator only fills in
--- the account identifiers and credential of whichever provider they use, and
--- replaces the placeholder `BirdCoder` signature with the one that provider
--- approved. Nothing has to be created or switched on by hand.
+-- All eight providers are seeded **enabled**, so the installation is fully
+-- initialized out of the box: the operator only fills in the account
+-- identifiers and credential of whichever provider they use, and replaces the
+-- OEM signature placeholder with the one that provider approved. Nothing has
+-- to be created or switched on by hand.
 --
 -- Routing safety: a provider whose account or signature is enabled but has no
 -- credential yet is still listed in every scenario chain, and the rules page
@@ -28,8 +30,9 @@
 --     starts at 0, matching the optimistic-concurrency baseline.
 --   * DATABASE_FRAMEWORK_SPEC §8.3 — every statement is idempotent
 --     (`ON CONFLICT DO NOTHING`); re-seeding never overwrites operator edits.
---   * DATABASE_FRAMEWORK_SPEC §8.2 — only language-neutral machine data lives
---     here; localized provider labels come from the frontend i18n catalog.
+--   * DATABASE_FRAMEWORK_SPEC §8.2 — only language-neutral, OEM-neutral machine
+--     data lives here; localized provider labels come from the frontend i18n
+--     catalog and brand signatures come from OEM seed files.
 --   * No credential material is seeded: secrets are entered by the operator and
 --     stored only as ciphertext by the backend.
 --
@@ -100,51 +103,14 @@ VALUES
     )
 ON CONFLICT DO NOTHING;
 
--- 2. One signature identity per provider account on the BirdCoder brand — every
---    supported provider gets exactly one row so the operator never has to
---    create the shape by hand. All of them are enabled, matching the accounts
---    above: the installation ships fully initialized and the operator edits the
---    `BirdCoder` placeholder into the signature their carrier approved.
---
---    `provider_account_id` (the IAM cloud-account binding, migration 0010) is
---    deliberately left NULL: credentials must never be pre-seeded, and the IAM
---    account center owns those rows. The operator either supplies the provider
---    account credential in "编辑" or binds the signature to an IAM cloud account.
---    Without a binding the send path uses the provider account's own stored
---    credential.
---
---    The account is resolved by uuid, not by the reserved id. An installation
---    that already holds an operator-authored account with the same name keeps
---    it: the account insert above is skipped by the unique scope/name index, so
---    a signature must attach to the row that actually exists. A provider the
---    operator owns therefore gets no seeded identity, which is what leaves their
---    configuration untouched.
-INSERT INTO messaging_sms_signature (
-    id, uuid, tenant_id, organization_id, account_id, sign_name, enabled,
-    is_default, created_at, updated_at
-)
-SELECT v.id, v.uuid, v.tenant_id, v.organization_id, a.id, v.sign_name,
-       v.enabled, v.is_default, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-FROM (VALUES
-    (950000000501, 'seed-messaging-sms-signature-aliyun', 100001, 0, 'seed-messaging-sms-account-aliyun', 'BirdCoder', TRUE, FALSE),
-    (950000000502, 'seed-messaging-sms-signature-tencent', 100001, 0, 'seed-messaging-sms-account-tencent', 'BirdCoder', TRUE, TRUE),
-    (950000000503, 'seed-messaging-sms-signature-huawei', 100001, 0, 'seed-messaging-sms-account-huawei', 'BirdCoder', TRUE, FALSE),
-    (950000000504, 'seed-messaging-sms-signature-yuntongxun', 100001, 0, 'seed-messaging-sms-account-yuntongxun', 'BirdCoder', TRUE, FALSE),
-    (950000000505, 'seed-messaging-sms-signature-submail', 100001, 0, 'seed-messaging-sms-account-submail', 'BirdCoder', TRUE, FALSE),
-    (950000000506, 'seed-messaging-sms-signature-chuanglan', 100001, 0, 'seed-messaging-sms-account-chuanglan', 'BirdCoder', TRUE, FALSE),
-    (950000000507, 'seed-messaging-sms-signature-twilio', 100001, 0, 'seed-messaging-sms-account-twilio', 'BirdCoder', TRUE, FALSE),
-    (950000000508, 'seed-messaging-sms-signature-generic-http', 100001, 0, 'seed-messaging-sms-account-generic-http', 'BirdCoder', TRUE, FALSE)
-) AS v(id, uuid, tenant_id, organization_id, account_uuid, sign_name, enabled, is_default)
-JOIN messaging_sms_account a ON a.uuid = v.account_uuid
-ON CONFLICT DO NOTHING;
-
--- 3. One ordered fallback chain per scenario, Tencent Cloud first. Every chain
---    lists all eight signatures because every provider is initialized; delivery
---    uses the first step that has a usable credential, and the rules page marks
---    a step "待填凭据 / credentials missing" while its provider is still
---    unconfigured. Disabling an unused provider (account or signature) removes
---    it from routing, so the operator can keep the chain to the providers they
---    actually pay for.
+-- 2. One ordered fallback chain per scenario, Tencent Cloud first. Every chain
+--    lists all eight signature ids because every provider is initialized;
+--    the OEM seed inserts the signature identities with those reserved ids.
+--    Delivery uses the first step that has a usable credential, and the rules
+--    page marks a step "待填凭据 / credentials missing" while its provider is
+--    still unconfigured. Disabling an unused provider (account or signature)
+--    removes it from routing, so the operator can keep the chain to the
+--    providers they actually pay for.
 INSERT INTO messaging_sms_send_rule (
     id, uuid, tenant_id, organization_id, scenario, chain_json, enabled,
     created_at, updated_at

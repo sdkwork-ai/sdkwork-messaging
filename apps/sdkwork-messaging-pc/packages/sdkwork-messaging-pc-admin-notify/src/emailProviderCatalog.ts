@@ -49,9 +49,8 @@ export interface EmailProviderCatalogEntry {
   /** Official console page where the operator obtains the credential. */
   consoleUrl?: string;
   /**
-   * Default login mailbox pre-filled for the provider. Optional: most
-   * providers cannot know the operator's mailbox, but the default enterprise
-   * mailbox ships with the installation domain.
+   * Default login mailbox pre-filled for the provider. Optional and normally
+   * absent: the selected OEM seed fills the installation mailbox domain.
    */
   username?: string;
   /** Send endpoint preset; `null` for HTTP API transports. */
@@ -161,9 +160,10 @@ const MAILBOX_PRESETS = {
 
 export const EMAIL_PROVIDER_CATALOG: readonly EmailProviderCatalogEntry[] = [
   {
-    // Default provider for new installations: enterprise mailbox with the
-    // installation domain already filled in. Endpoints default to the
-    // Tencent Exmail profile and stay fully editable for other providers.
+    // Default provider for new installations: enterprise mailbox endpoints
+    // default to the Tencent Exmail profile and stay fully editable. The
+    // installation mailbox domain is filled by the OEM seed for the selected
+    // binding so no single OEM brand is baked into shared initialization data.
     provider: "enterprise_mail",
     transport: "smtp",
     nameKey: "admin.notify.emailProviders.enterprise_mail.name",
@@ -171,7 +171,6 @@ export const EMAIL_PROVIDER_CATALOG: readonly EmailProviderCatalogEntry[] = [
     secretLabelKey: "admin.notify.email.secretLabel.authCode",
     setupHintKey: "admin.notify.emailProviders.enterprise_mail.setupHint",
     consoleUrl: "https://exmail.qq.com/",
-    username: "no-reply@birdcoder.com",
     send: { host: "smtp.exmail.qq.com", port: "465", encryption: SSL },
     receive: MAILBOX_PRESETS.enterprise_mail,
   },

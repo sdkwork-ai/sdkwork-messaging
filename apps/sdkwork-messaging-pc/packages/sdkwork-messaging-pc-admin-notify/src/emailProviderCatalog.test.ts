@@ -20,7 +20,14 @@ const SEED_PATH = fileURLToPath(
     import.meta.url,
   ),
 );
-const SEED_SQL = readFileSync(SEED_PATH, "utf8");
+const OEM_SEED_PATH = fileURLToPath(
+  new URL(
+    "../../../../../database/seeds/oems/birdcoder/001_email_brand_identity.sql",
+    import.meta.url,
+  ),
+);
+const OEM_SEED_SQL = readFileSync(OEM_SEED_PATH, "utf8");
+const SEED_SQL = `${readFileSync(SEED_PATH, "utf8")}\n${OEM_SEED_SQL}`;
 
 const SEED_TENANT_ID = 100001;
 const SEED_ORGANIZATION_ID = 0;
@@ -110,7 +117,7 @@ interface SeedRuleRow {
 const ACCOUNT_ROW =
   /\(\s*(\d+),\s*'([^']+)',\s*(\d+),\s*(\d+),\s*'([^']*)',\s*'([a-z0-9_]+)',\s*'(\{[^']*\})'::jsonb,\s*(TRUE|FALSE),\s*(TRUE|FALSE),/gu;
 const SENDER_ROW =
-  /\(\s*(\d+),\s*'([^']+)',\s*(\d+),\s*(\d+),\s*(\d+),\s*'([^']+)',\s*'[^']*',\s*(TRUE|FALSE),/gu;
+  /\(\s*(\d+),\s*'([^']+)',\s*(\d+),\s*(\d+),\s*'([^']+)',\s*'([^']+)',\s*'[^']*',\s*(TRUE|FALSE)\)/gu;
 const RULE_ROW =
   /\(\s*(\d+),\s*'([^']+)',\s*(\d+),\s*(\d+),\s*'([a-z_]+)',\s*'(\[[^']*\])'::jsonb,\s*(TRUE|FALSE),/gu;
 
@@ -281,14 +288,14 @@ describe("email channel initialization seed", () => {
     expect(enterpriseAccount, "enterprise mailbox account").toBeDefined();
     const senders = readSeedSenders();
     expect(senders).toHaveLength(accounts.length);
-    const accountIds = accounts.map((row) => row.id);
+    const accountUuids = accounts.map((row) => row.uuid);
     for (const sender of senders) {
       expect(sender.tenantId).toBe(SEED_TENANT_ID);
       expect(sender.organizationId).toBe(SEED_ORGANIZATION_ID);
-      expect(accountIds).toContain(sender.accountId);
+      expect(accountUuids).toContain(sender.accountId);
       expect(sender.fromAddress).toMatch(/^no-reply@birdcoder\.com$/u);
       expect(sender.enabled).toBe(
-        sender.accountId === enterpriseAccount!.id ? "TRUE" : "FALSE",
+        sender.accountId === enterpriseAccount!.uuid ? "TRUE" : "FALSE",
       );
     }
 
@@ -300,7 +307,7 @@ describe("email channel initialization seed", () => {
       "verification_code",
     ]);
     const enterpriseSender = senders.find(
-      (row) => row.accountId === enterpriseAccount!.id,
+      (row) => row.accountId === enterpriseAccount!.uuid,
     );
     expect(enterpriseSender).toBeDefined();
     const expectedChain = [
@@ -318,20 +325,21 @@ describe("email channel initialization seed", () => {
     }
   });
 
-  it("defaults delivery to the birdcoder.com enterprise mailbox", () => {
+  it("lets the birdcoder OEM seed fill the enterprise mailbox identity", () => {
     const entry = emailProviderCatalogEntry("enterprise_mail");
     expect(entry, "enterprise mailbox provider").toBeDefined();
     const defaults = providerConfigDefaults(entry!);
-    expect(defaults.username).toBe("no-reply@birdcoder.com");
+    expect(defaults.username).toBeUndefined();
     expect(defaults.host).toBe("smtp.exmail.qq.com");
     expect(defaults.imapHost).toBe("imap.exmail.qq.com");
     expect(defaults.pop3Host).toBe("pop.exmail.qq.com");
 
     const account = readSeedAccounts().find((row) => row.provider === "enterprise_mail");
     expect(account?.enabled).toBe("TRUE");
-    expect(account?.config.username).toBe("no-reply@birdcoder.com");
+    expect(account?.config.username).toBeUndefined();
+    expect(OEM_SEED_SQL).toContain("no-reply@birdcoder.com");
 
-    const sender = readSeedSenders().find((row) => row.accountId === account!.id);
+    const sender = readSeedSenders().find((row) => row.accountId === account!.uuid);
     expect(sender?.fromAddress).toBe("no-reply@birdcoder.com");
     expect(sender?.enabled).toBe("TRUE");
     for (const rule of readSeedRules()) {

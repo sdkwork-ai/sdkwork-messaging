@@ -106,6 +106,10 @@ mod tests {
         include_str!("../../../database/seeds/common/002_email_provider_defaults.sql");
     const SMS_SEED: &str =
         include_str!("../../../database/seeds/common/003_sms_provider_defaults.sql");
+    const EMAIL_OEM_SEED: &str =
+        include_str!("../../../database/seeds/oems/birdcoder/001_email_brand_identity.sql");
+    const SMS_OEM_SEED: &str =
+        include_str!("../../../database/seeds/oems/birdcoder/002_sms_brand_identity.sql");
     const ZH_TEMPLATES: &str =
         include_str!("../../../database/seeds/locales/zh-CN/001_message_templates.sql");
     const EN_TEMPLATES: &str =
@@ -125,6 +129,10 @@ mod tests {
             "001_bootstrap.sql",
             "002_email_provider_defaults.sql",
             "003_sms_provider_defaults.sql",
+            "oems/birdcoder/001_email_brand_identity.sql",
+            "oems/birdcoder/002_sms_brand_identity.sql",
+            "oems/aidaxuesheng/001_email_brand_identity.sql",
+            "oems/aidaxuesheng/002_sms_brand_identity.sql",
         ] {
             assert!(
                 SEED_MANIFEST.contains(needle),
@@ -160,8 +168,12 @@ mod tests {
             "the enterprise mailbox SMTP endpoint must be preset"
         );
         assert!(
-            EMAIL_SEED.contains("no-reply@birdcoder.com"),
-            "the enterprise mailbox login must stay in the email seed"
+            !EMAIL_SEED.contains("no-reply@birdcoder.com"),
+            "shared email seeds must stay OEM-neutral"
+        );
+        assert!(
+            EMAIL_OEM_SEED.contains("no-reply@birdcoder.com"),
+            "the BirdCoder OEM seed must fill the enterprise mailbox login"
         );
         assert!(
             SMS_SEED.contains("'tencent'") && SMS_SEED.contains("sms.tencentcloudapi.com"),
@@ -172,15 +184,17 @@ mod tests {
             "the Tencent Cloud SMS region must be seeded"
         );
 
-        // Email: 13 provider accounts + 13 senders + 4 scenario rules.
+        // Email: 25 provider accounts + 25 OEM senders + 4 scenario rules.
         assert_eq!(
             EMAIL_SEED.matches("seed-messaging-email-account-").count(),
-            13,
+            25,
             "one email account row per supported provider"
         );
         assert_eq!(
-            EMAIL_SEED.matches("seed-messaging-email-sender-").count(),
-            13,
+            EMAIL_OEM_SEED
+                .matches("seed-messaging-email-sender-")
+                .count(),
+            25,
             "one sender identity per email provider account"
         );
         assert_eq!(
@@ -188,14 +202,16 @@ mod tests {
             4,
             "one email routing rule per scenario"
         );
-        // SMS: 8 provider accounts + 8 signatures + 4 scenario rules.
+        // SMS: 8 provider accounts + 8 OEM signatures + 4 scenario rules.
         assert_eq!(
             SMS_SEED.matches("seed-messaging-sms-account-").count(),
             8,
             "one sms account row per supported provider"
         );
         assert_eq!(
-            SMS_SEED.matches("seed-messaging-sms-signature-").count(),
+            SMS_OEM_SEED
+                .matches("seed-messaging-sms-signature-")
+                .count(),
             8,
             "one signature identity per sms provider account"
         );

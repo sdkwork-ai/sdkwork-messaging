@@ -1,9 +1,11 @@
 //! Provider initialization presets for the notification channels.
 //!
-//! The installation seeds (`database/seeds/common/002_email_provider_defaults.sql`
-//! and `003_sms_provider_defaults.sql`) ship one account, one sender/signature
-//! identity, and four scenario routing rules per supported provider. A deployed
-//! database normally receives them through the explicit install lifecycle
+//! The shared installation seeds (`database/seeds/common/002_email_provider_defaults.sql`
+//! and `003_sms_provider_defaults.sql`) ship one OEM-neutral account and four
+//! scenario routing rules per supported provider; the selected OEM seed under
+//! `database/seeds/oems/<key>/` adds the branded mailbox and sender/signature
+//! identities. A deployed database normally receives them through the explicit
+//! install lifecycle
 //! (`cloudrouterctl install|upgrade|ensure`). This module gives the admin API the
 //! same presets so an operator can repair or initialize one provider from the
 //! console — and so a database that was installed before the lifecycle converged
@@ -45,7 +47,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "enterprise_mail",
         name: "Enterprise Mail",
-        config_json: r#"{"transport":"smtp","host":"smtp.exmail.qq.com","port":"465","encryption":"ssl","receiveProtocol":"imap","imapHost":"imap.exmail.qq.com","imapPort":"993","imapEncryption":"ssl","pop3Host":"pop.exmail.qq.com","pop3Port":"995","pop3Encryption":"ssl","username":"no-reply@birdcoder.com"}"#,
+        config_json: r#"{"transport":"smtp","host":"smtp.exmail.qq.com","port":"465","encryption":"ssl","receiveProtocol":"imap","imapHost":"imap.exmail.qq.com","imapPort":"993","imapEncryption":"ssl","pop3Host":"pop.exmail.qq.com","pop3Port":"995","pop3Encryption":"ssl"}"#,
         enabled: true,
         receive_enabled: true,
         from_address: "no-reply@birdcoder.com",

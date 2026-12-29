@@ -379,12 +379,28 @@ for (const indexName of [
   const indexEnd = baselineDdl.indexOf(";", indexStart);
   const indexDdl = baselineDdl.slice(indexStart, indexEnd);
   assert.ok(indexDdl.includes("WHERE deleted_at IS NULL"), indexName.concat(" must be partial over live rows"));
-  assert.ok(!baselineDdl.includes("CONSTRAINT ".concat(indexName, " UNIQUE")), indexName.concat(" must not remain a table constraint"));
+  const lastConstraint = baselineDdl.lastIndexOf("CONSTRAINT ".concat(indexName, " UNIQUE"));
+  if (lastConstraint >= 0) {
+    const lastDrop = baselineDdl.lastIndexOf("DROP CONSTRAINT IF EXISTS ".concat(indexName));
+    assert.ok(
+      lastDrop > lastConstraint,
+      indexName.concat(" historical table constraint must be dropped before the baseline ends"),
+    );
+  }
 }
 
 // Retired legacy channel surface: the multi-provider tables replaced it.
-assert.ok(!baselineDdl.includes("CREATE TABLE IF NOT EXISTS messaging_channel"), "messaging_channel must be retired from the baseline");
-assert.ok(!baselineDdl.includes("uk_messaging_channel_scope"), "messaging_channel scope constraint must be retired");
+const channelCreate = baselineDdl.indexOf("CREATE TABLE IF NOT EXISTS messaging_channel");
+const channelDrop = baselineDdl.lastIndexOf("DROP TABLE IF EXISTS messaging_channel");
+assert.ok(
+  channelCreate < 0 || channelDrop > channelCreate,
+  "messaging_channel must be retired by the end of the baseline",
+);
+const channelScope = baselineDdl.lastIndexOf("uk_messaging_channel_scope");
+assert.ok(
+  channelScope < 0 || channelDrop > channelScope,
+  "messaging_channel scope constraint must be retired by the end of the baseline",
+);
 
 const retireMigration = readFileSync(
   path.join(ROOT, "database/migrations/postgres/0004_config_hardening.up.sql"),
@@ -459,6 +475,18 @@ for (const provider of ["enterprise_mail", "tencent_mail", "gmail", "microsoft",
 const emailProviders = [
   "smtp",
   "enterprise_mail",
+  "tencent_exmail",
+  "aliyun_mail",
+  "netease_qiye",
+  "mail_263",
+  "coremail",
+  "lark_mail",
+  "exchange_online",
+  "exchange_cn",
+  "sohu_mail",
+  "huawei_mail",
+  "sina_mail",
+  "google_workspace",
   "aliyun",
   "tencent",
   "tencent_mail",
@@ -471,16 +499,24 @@ const emailProviders = [
   "postmark",
   "resend",
 ];
+const latestProviderMigration = readFileSync(
+  path.join(ROOT, "database/migrations/postgres/0014_more_enterprise_mail_providers.up.sql"),
+  "utf8",
+);
 for (const provider of emailProviders) {
   assert.ok(
     baselineDdl.includes(`'${provider}'`),
     `baseline email provider constraint must accept ${provider}`,
   );
   assert.ok(
-    enterpriseProviderMigration.includes(`'${provider}'`),
-    `0008 email provider constraint must accept ${provider}`,
+    latestProviderMigration.includes(`'${provider}'`),
+    `0014 email provider constraint must accept ${provider}`,
   );
 }
+assert.ok(
+  enterpriseProviderMigration.includes("'enterprise_mail'"),
+  "0008 migration must introduce the enterprise_mail provider",
+);
 const smsProviderIds = [
   "aliyun",
   "tencent",
@@ -529,8 +565,20 @@ const emailSeed = readFileSync(
 );
 assert.equal(
   (emailSeed.match(/\nON CONFLICT DO NOTHING;/gu) ?? []).length,
-  3,
-  "email channel seed must stay idempotent across accounts, senders, and rules",
+  2,
+  "shared email seed must stay idempotent across OEM-neutral accounts and rules",
+);
+const emailOemSeed = readFileSync(
+  path.join(ROOT, "database/seeds/oems/birdcoder/001_email_brand_identity.sql"),
+  "utf8",
+);
+assert.ok(
+  emailOemSeed.includes("INSERT INTO messaging_email_sender"),
+  "BirdCoder OEM seed must initialize sender identities",
+);
+assert.ok(
+  emailOemSeed.includes("no-reply@birdcoder.com"),
+  "BirdCoder OEM seed must fill the enterprise mailbox domain",
 );
 assert.ok(
   emailSeed.includes("100001, 0"),
@@ -571,8 +619,16 @@ const smsSeed = readFileSync(
 );
 assert.equal(
   (smsSeed.match(/\nON CONFLICT DO NOTHING;/gu) ?? []).length,
-  3,
-  "SMS channel seed must stay idempotent across accounts, signatures, and rules",
+  2,
+  "shared SMS seed must stay idempotent across OEM-neutral accounts and rules",
+);
+const smsOemSeed = readFileSync(
+  path.join(ROOT, "database/seeds/oems/birdcoder/002_sms_brand_identity.sql"),
+  "utf8",
+);
+assert.ok(
+  smsOemSeed.includes("INSERT INTO messaging_sms_signature"),
+  "BirdCoder OEM seed must initialize SMS signature identities",
 );
 assert.ok(
   smsSeed.includes("100001, 0"),
@@ -582,10 +638,6 @@ for (const provider of smsProviders) {
   assert.ok(smsSeed.includes(`'${provider}'`), `SMS channel seed must pre-create ${provider}`);
 }
 assert.ok(
-  smsSeed.includes("INSERT INTO messaging_sms_signature"),
-  "SMS channel seed must initialize signature identities",
-);
-assert.ok(
   smsSeed.includes("INSERT INTO messaging_sms_send_rule"),
   "SMS channel seed must initialize scenario send rules",
 );
@@ -594,23 +646,37 @@ assert.ok(
 // Localized default message templates (DATABASE_FRAMEWORK_SPEC §8.2: default
 // templates are locale-specific initialization data).
 
+const localeSeedFiles = [
+  "001_message_templates.sql",
+  "002_template_provider_defaults.sql",
+  "003_verification_policies.sql",
+];
 for (const locale of ["zh-CN", "en-US"]) {
   const localeFile = `001_message_templates.sql`;
   assert.deepEqual(
     seedManifest.profiles?.standard?.locales?.[locale],
-    [localeFile],
-    `${locale} standard profile must apply the default template seed`,
+    localeSeedFiles,
+    `${locale} standard profile must apply the default locale seeds`,
   );
   const localeSet = seedManifest.localeSets?.[locale];
   assert.ok(localeSet, `${locale} locale set must be declared`);
-  assert.deepEqual(localeSet.files, [`locales/${locale}/${localeFile}`]);
-  const expectedChecksum = `sha256:${createHash("sha256")
-    .update(JSON.stringify(localeSet.files))
-    .digest("hex")}`;
+  assert.deepEqual(
+    localeSet.files,
+    localeSeedFiles.map((file) => `locales/${locale}/${file}`),
+  );
+  const localeChecksum = createHash("sha256");
+  for (const file of localeSet.files) {
+    const content = readFileSync(
+      path.join(ROOT, "database/seeds", file),
+      "utf8",
+    ).replaceAll("\r\n", "\n");
+    localeChecksum.update(content, "utf8");
+  }
+  const expectedChecksum = `sha256:${localeChecksum.digest("hex")}`;
   assert.equal(
     localeSet.checksum,
     expectedChecksum,
-    `${locale} locale set checksum must match its file list`,
+    `${locale} locale set checksum must match its declared seed files`,
   );
 
   const localeSeedPath = path.join(

@@ -23,7 +23,11 @@ const SEED_MANIFEST = JSON.parse(seedFile("seed.manifest.json")) as {
   activeLocales: string[];
   profiles: Record<
     string,
-    { common: string[]; locales: Record<string, string[]> }
+    {
+      common: string[];
+      locales: Record<string, string[]>;
+      oems?: Record<string, { common: string[]; locales: Record<string, string[]> }>;
+    }
   >;
   localeSets: Record<string, { version: string; checksum: string; files: string[] }>;
 };
@@ -399,18 +403,15 @@ describe("localized template seed manifest", () => {
       const set = SEED_MANIFEST.localeSets[locale];
       expect(set, `${locale} locale set`).toBeDefined();
       expect(set.version).toBe(SEED_MANIFEST.i18nVersion);
-      // DATABASE_FRAMEWORK_SPEC §8.1: the recorded checksum must change whenever
-      // locale seed content changes, so it covers the file list AND the bytes of
-      // every file it names.
-      const content = set.files
-        .map((file) => seedFile(`locales/${locale}/${file.split("/").at(-1)}`))
-        .join("\n");
-      const expected = createHash("sha256")
-        .update(JSON.stringify(set.files))
-        .update("\0")
-        .update(content)
-        .digest("hex");
-      expect(set.checksum).toBe(`sha256:${expected}`);
+      // DATABASE_FRAMEWORK_SPEC §6.4: the recorded checksum covers the
+      // LF-normalized content of every declared file in declaration order.
+      const expected = createHash("sha256");
+      for (const file of set.files) {
+        const content = seedFile(`locales/${locale}/${file.split("/").at(-1)}`)
+          .replaceAll("\r\n", "\n");
+        expected.update(content, "utf8");
+      }
+      expect(set.checksum).toBe(`sha256:${expected.digest("hex")}`);
       expect(set.files).toEqual([
         `locales/${locale}/001_message_templates.sql`,
         `locales/${locale}/002_template_provider_defaults.sql`,
@@ -709,8 +710,14 @@ describe("initialization completeness", () => {
   // default must be the one the product ships. These assertions mirror the
   // end-to-end flow simulation run against real PostgreSQL.
   it("initializes every provider on install and keeps Tencent as the default", () => {
-    const emailSeed = seedFile("common/002_email_provider_defaults.sql");
-    const smsSeed = seedFile("common/003_sms_provider_defaults.sql");
+    const emailSeed =
+      seedFile("common/002_email_provider_defaults.sql") +
+      "\n" +
+      seedFile("oems/birdcoder/001_email_brand_identity.sql");
+    const smsSeed =
+      seedFile("common/003_sms_provider_defaults.sql") +
+      "\n" +
+      seedFile("oems/birdcoder/002_sms_brand_identity.sql");
 
     // Email: exactly one account tuple carries `TRUE, TRUE` (enabled + receive)
     // — the enterprise mailbox. Every other account row is `FALSE, FALSE`.
@@ -735,11 +742,17 @@ describe("initialization completeness", () => {
   });
 
   it("gives every provider exactly one account and one identity", () => {
-    for (const file of [
-      "common/002_email_provider_defaults.sql",
-      "common/003_sms_provider_defaults.sql",
-    ]) {
-      const sql = seedFile(file);
+    for (const [file, oemFile] of [
+      [
+        "common/002_email_provider_defaults.sql",
+        "oems/birdcoder/001_email_brand_identity.sql",
+      ],
+      [
+        "common/003_sms_provider_defaults.sql",
+        "oems/birdcoder/002_sms_brand_identity.sql",
+      ],
+    ] as const) {
+      const sql = `${seedFile(file)}\n${seedFile(oemFile)}`;
       // Account rows carry the provider enum followed by a JSON config; identity
       // rows reference the account instead of naming the provider.
       const accountRows = (sql.match(/'[a-z0-9_]+',\s*'\{/gu) ?? []).length;
@@ -769,7 +782,9 @@ describe("initialization seed id space", () => {
   it("keeps every provider, identity, rule, and template id globally unique", () => {
     const commonIds = [
       ...reservedIds(seedFile("common/002_email_provider_defaults.sql")),
+      ...reservedIds(seedFile("oems/birdcoder/001_email_brand_identity.sql")),
       ...reservedIds(seedFile("common/003_sms_provider_defaults.sql")),
+      ...reservedIds(seedFile("oems/birdcoder/002_sms_brand_identity.sql")),
     ];
     const templateIds = LOCALES.flatMap(({ file }) => reservedIds(seedFile(file)));
     const all = [...commonIds, ...templateIds];
@@ -786,6 +801,7 @@ describe("initialization seed id space", () => {
       ...Object.entries(standard.locales).flatMap(([locale, localeFiles]) =>
         localeFiles.map((file) => `locales/${locale}/${file}`),
       ),
+      ...Object.values(standard.oems ?? {}).flatMap((oem) => oem.common),
     ];
     for (const relative of files) {
       expect(() => seedFile(relative), relative).not.toThrow();

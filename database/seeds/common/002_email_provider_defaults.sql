@@ -5,10 +5,11 @@
 -- Purpose: an installation starts with every supported email provider already
 -- present in `/admin/notify/email`. Each account carries the provider's
 -- documented send (SMTP or HTTP API) and receive (IMAP/POP3) presets. The
--- enterprise mailbox is the default delivery path: `no-reply@birdcoder.com`
--- and the enterprise SMTP/IMAP/POP3 endpoints are pre-filled, and its sender
--- identity plus the four scenario rules start enabled. After deployment the
--- operator only supplies the mailbox password/authorization code.
+-- enterprise mailbox is the default delivery path with its SMTP/IMAP/POP3
+-- endpoints pre-filled; the mailbox username and branded sender identities are
+-- supplied by the selected OEM seed (`seeds/oems/<key>/`), and the four
+-- scenario rules start enabled. After deployment the operator supplies the
+-- mailbox password/authorization code.
 --
 -- Contract rules honored here:
 --   * DATABASE_SPEC §6.4 — reserved, deterministic ids in a dedicated
@@ -18,8 +19,9 @@
 --     and `version` starts at 0, matching the optimistic-concurrency baseline.
 --   * DATABASE_FRAMEWORK_SPEC §8.3 — every statement is idempotent
 --     (`ON CONFLICT DO NOTHING`); re-seeding never overwrites operator edits.
---   * DATABASE_FRAMEWORK_SPEC §8.2 — only language-neutral machine data lives
---     here; localized provider labels come from the frontend i18n catalog.
+--   * DATABASE_FRAMEWORK_SPEC §8.2 — only language-neutral, OEM-neutral machine
+--     data lives here; localized provider labels come from the frontend i18n
+--     catalog and brand identities come from OEM seed files.
 --   * No credential material is seeded: secrets are entered by the operator and
 --     stored only as ciphertext by the backend.
 --
@@ -28,8 +30,8 @@
 -- (enforced by `emailProviderCatalog.test.ts`).
 --
 -- Reserved id blocks:
---   950000000101..950000000121  provider accounts
---   950000000201..950000000221  sender identities (one per provider account)
+--   950000000101..950000000125  provider accounts
+--   950000000201..950000000225  sender identities (owned by OEM seed files)
 --   950000000301..950000000304  scenario send rules
 --
 -- Enterprise-mailbox vendors (`tencent_exmail`, `aliyun_mail`,
@@ -39,10 +41,10 @@
 -- All of them start disabled; only `enterprise_mail` is enabled by default.
 
 -- 1. Provider accounts: presets for send and receive. The enterprise mailbox
---    is the default delivery path for a new installation: its SMTP/IMAP/POP3
---    endpoints, login mailbox (no-reply@birdcoder.com) and domain are already
---    filled in, so the operator only supplies the mailbox password/authorization
---    code. Every other provider stays disabled until it is configured.
+--    is the default delivery path for a new installation with its SMTP/IMAP/
+--    POP3 endpoints pre-filled; the OEM seed fills the mailbox username and
+--    sender identities from the selected binding. Every other provider stays
+--    disabled until it is configured.
 INSERT INTO messaging_email_account (
     id, uuid, tenant_id, organization_id, name, provider, config_json,
     enabled, receive_enabled, created_at, updated_at
@@ -123,7 +125,7 @@ VALUES
     (
         950000000113, 'seed-messaging-email-account-enterprise-mail', 100001, 0,
         'Enterprise Mail', 'enterprise_mail',
-        '{"transport":"smtp","host":"smtp.exmail.qq.com","port":"465","encryption":"ssl","receiveProtocol":"imap","imapHost":"imap.exmail.qq.com","imapPort":"993","imapEncryption":"ssl","pop3Host":"pop.exmail.qq.com","pop3Port":"995","pop3Encryption":"ssl","username":"no-reply@birdcoder.com"}'::jsonb,
+        '{"transport":"smtp","host":"smtp.exmail.qq.com","port":"465","encryption":"ssl","receiveProtocol":"imap","imapHost":"imap.exmail.qq.com","imapPort":"993","imapEncryption":"ssl","pop3Host":"pop.exmail.qq.com","pop3Port":"995","pop3Encryption":"ssl"}'::jsonb,
         TRUE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
     ),
     (
@@ -200,59 +202,12 @@ VALUES
     )
 ON CONFLICT DO NOTHING;
 
--- 2. One sender identity per provider account, all on the installation email
---    domain (birdcoder.com). The enterprise identity is the active default
---    sender; every other identity stays disabled until its provider is
---    configured. The operator replaces the local part only when their mailbox
---    differs.
---
---    The account is resolved by uuid, not by the reserved id. An installation
---    that already holds an operator-authored account with the same provider
---    name keeps it: the unique `(tenant_id, organization_id, name)` index makes
---    the account insert above skip the seeded row, so a sender must attach to
---    the row that actually exists. A provider the operator owns therefore gets
---    no seeded identity, which is what leaves their configuration untouched.
-INSERT INTO messaging_email_sender (
-    id, uuid, tenant_id, organization_id, account_id, from_address, from_name,
-    enabled, created_at, updated_at
-)
-SELECT v.id, v.uuid, v.tenant_id, v.organization_id, a.id, v.from_address,
-       v.from_name, v.enabled, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-FROM (VALUES
-    (950000000201, 'seed-messaging-email-sender-tencent-mail', 100001, 0, 'seed-messaging-email-account-tencent-mail', 'no-reply@birdcoder.com', 'BirdCoder Notifications', FALSE),
-    (950000000202, 'seed-messaging-email-sender-mail-139', 100001, 0, 'seed-messaging-email-account-mail-139', 'no-reply@birdcoder.com', 'BirdCoder Notifications', FALSE),
-    (950000000203, 'seed-messaging-email-sender-gmail', 100001, 0, 'seed-messaging-email-account-gmail', 'no-reply@birdcoder.com', 'BirdCoder Notifications', FALSE),
-    (950000000204, 'seed-messaging-email-sender-microsoft', 100001, 0, 'seed-messaging-email-account-microsoft', 'no-reply@birdcoder.com', 'BirdCoder Notifications', FALSE),
-    (950000000205, 'seed-messaging-email-sender-aliyun', 100001, 0, 'seed-messaging-email-account-aliyun', 'no-reply@birdcoder.com', 'BirdCoder Notifications', FALSE),
-    (950000000206, 'seed-messaging-email-sender-tencent', 100001, 0, 'seed-messaging-email-account-tencent', 'no-reply@birdcoder.com', 'BirdCoder Notifications', FALSE),
-    (950000000207, 'seed-messaging-email-sender-amazon-ses', 100001, 0, 'seed-messaging-email-account-amazon-ses', 'no-reply@birdcoder.com', 'BirdCoder Notifications', FALSE),
-    (950000000208, 'seed-messaging-email-sender-sendgrid', 100001, 0, 'seed-messaging-email-account-sendgrid', 'no-reply@birdcoder.com', 'BirdCoder Notifications', FALSE),
-    (950000000209, 'seed-messaging-email-sender-mailgun', 100001, 0, 'seed-messaging-email-account-mailgun', 'no-reply@birdcoder.com', 'BirdCoder Notifications', FALSE),
-    (950000000210, 'seed-messaging-email-sender-postmark', 100001, 0, 'seed-messaging-email-account-postmark', 'no-reply@birdcoder.com', 'BirdCoder Notifications', FALSE),
-    (950000000211, 'seed-messaging-email-sender-resend', 100001, 0, 'seed-messaging-email-account-resend', 'no-reply@birdcoder.com', 'BirdCoder Notifications', FALSE),
-    (950000000212, 'seed-messaging-email-sender-smtp', 100001, 0, 'seed-messaging-email-account-smtp', 'no-reply@birdcoder.com', 'BirdCoder Notifications', FALSE),
-    (950000000213, 'seed-messaging-email-sender-enterprise-mail', 100001, 0, 'seed-messaging-email-account-enterprise-mail', 'no-reply@birdcoder.com', 'BirdCoder Notifications', TRUE),
-    (950000000214, 'seed-messaging-email-sender-tencent-exmail', 100001, 0, 'seed-messaging-email-account-tencent-exmail', 'no-reply@birdcoder.com', 'BirdCoder Notifications', FALSE),
-    (950000000215, 'seed-messaging-email-sender-aliyun-mail', 100001, 0, 'seed-messaging-email-account-aliyun-mail', 'no-reply@birdcoder.com', 'BirdCoder Notifications', FALSE),
-    (950000000216, 'seed-messaging-email-sender-netease-qiye', 100001, 0, 'seed-messaging-email-account-netease-qiye', 'no-reply@birdcoder.com', 'BirdCoder Notifications', FALSE),
-    (950000000217, 'seed-messaging-email-sender-mail-263', 100001, 0, 'seed-messaging-email-account-mail-263', 'no-reply@birdcoder.com', 'BirdCoder Notifications', FALSE),
-    (950000000218, 'seed-messaging-email-sender-coremail', 100001, 0, 'seed-messaging-email-account-coremail', 'no-reply@birdcoder.com', 'BirdCoder Notifications', FALSE),
-    (950000000219, 'seed-messaging-email-sender-lark-mail', 100001, 0, 'seed-messaging-email-account-lark-mail', 'no-reply@birdcoder.com', 'BirdCoder Notifications', FALSE),
-    (950000000220, 'seed-messaging-email-sender-exchange-online', 100001, 0, 'seed-messaging-email-account-exchange-online', 'no-reply@birdcoder.com', 'BirdCoder Notifications', FALSE),
-    (950000000221, 'seed-messaging-email-sender-sohu-mail', 100001, 0, 'seed-messaging-email-account-sohu-mail', 'no-reply@birdcoder.com', 'BirdCoder Notifications', FALSE),
-    (950000000222, 'seed-messaging-email-sender-huawei-mail', 100001, 0, 'seed-messaging-email-account-huawei-mail', 'no-reply@birdcoder.com', 'BirdCoder Notifications', FALSE),
-    (950000000223, 'seed-messaging-email-sender-sina-mail', 100001, 0, 'seed-messaging-email-account-sina-mail', 'no-reply@birdcoder.com', 'BirdCoder Notifications', FALSE),
-    (950000000224, 'seed-messaging-email-sender-exchange-cn', 100001, 0, 'seed-messaging-email-account-exchange-cn', 'no-reply@birdcoder.com', 'BirdCoder Notifications', FALSE),
-    (950000000225, 'seed-messaging-email-sender-google-workspace', 100001, 0, 'seed-messaging-email-account-google-workspace', 'no-reply@birdcoder.com', 'BirdCoder Notifications', FALSE)
-) AS v(id, uuid, tenant_id, organization_id, account_uuid, from_address, from_name, enabled)
-JOIN messaging_email_account a ON a.uuid = v.account_uuid
-ON CONFLICT DO NOTHING;
-
--- 3. One ordered fallback chain per scenario, enterprise mailbox first. The
+-- 2. One ordered fallback chain per scenario, enterprise mailbox first. The
 --    rules are enabled so filling in the enterprise mailbox password is enough
 --    to make email delivery operational; disabled accounts/senders are skipped
 --    at delivery time, so switching providers only needs enabling that account
---    and identity.
+--    and identity. Sender rows are inserted by the selected OEM seed with the
+--    reserved ids referenced below.
 INSERT INTO messaging_email_send_rule (
     id, uuid, tenant_id, organization_id, scenario, chain_json, enabled,
     created_at, updated_at

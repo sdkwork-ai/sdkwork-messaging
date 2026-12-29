@@ -21,6 +21,16 @@
       "locales": {
         "zh-CN": [],
         "en-US": []
+      },
+      "oems": {
+        "birdcoder": {
+          "common": [],
+          "locales": {}
+        },
+        "aidaxuesheng": {
+          "common": [],
+          "locales": {}
+        }
       }
     },
     "standard": {
@@ -40,6 +50,22 @@
           "002_template_provider_defaults.sql",
           "003_verification_policies.sql"
         ]
+      },
+      "oems": {
+        "birdcoder": {
+          "common": [
+            "oems/birdcoder/001_email_brand_identity.sql",
+            "oems/birdcoder/002_sms_brand_identity.sql"
+          ],
+          "locales": {}
+        },
+        "aidaxuesheng": {
+          "common": [
+            "oems/aidaxuesheng/001_email_brand_identity.sql",
+            "oems/aidaxuesheng/002_sms_brand_identity.sql"
+          ],
+          "locales": {}
+        }
       }
     }
   },
@@ -49,7 +75,7 @@
     "zh-CN": {
       "version": "1.4.0",
       "required": true,
-      "checksum": "sha256:a23f09ce7f83f14be8d9d6be7a123f6853969a0ec4863c80e6e8d887006cdc8e",
+      "checksum": "sha256:ee7adfa058fe879d4a7b46221e9cd7f6f9e4a95f6f72f2987af532d8a3a19c97",
       "files": [
         "locales/zh-CN/001_message_templates.sql",
         "locales/zh-CN/002_template_provider_defaults.sql",
@@ -59,11 +85,29 @@
     "en-US": {
       "version": "1.4.0",
       "required": false,
-      "checksum": "sha256:31a95c89da84e91eabc0ec751d266b89296e709f9ceb1419d8463d2f987e9688",
+      "checksum": "sha256:778cccce7ed6c15c3f7c87448c65a7854ff6d4ed0a65e589ed3d5c89ff9727bd",
       "files": [
         "locales/en-US/001_message_templates.sql",
         "locales/en-US/002_template_provider_defaults.sql",
         "locales/en-US/003_verification_policies.sql"
+      ]
+    }
+  },
+  "oems": {
+    "birdcoder": {
+      "version": "1.0.0",
+      "checksum": "sha256:37da5205c1050a842ee9e5c7eb37662a18e2390187e3740c94466f5f4bbe7d97",
+      "files": [
+        "oems/birdcoder/001_email_brand_identity.sql",
+        "oems/birdcoder/002_sms_brand_identity.sql"
+      ]
+    },
+    "aidaxuesheng": {
+      "version": "1.0.0",
+      "checksum": "sha256:c4d07a81eede5a4f707439731ff5a24d0d66cb97214902175959311737d55f56",
+      "files": [
+        "oems/aidaxuesheng/001_email_brand_identity.sql",
+        "oems/aidaxuesheng/002_sms_brand_identity.sql"
       ]
     }
   }
