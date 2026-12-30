@@ -69,13 +69,13 @@
       }
     }
   },
-  "i18nVersion": "1.4.0",
+  "i18nVersion": "1.5.0",
   "fallbackLocale": "zh-CN",
   "localeSets": {
     "zh-CN": {
-      "version": "1.4.0",
+      "version": "1.5.0",
       "required": true,
-      "checksum": "sha256:ee7adfa058fe879d4a7b46221e9cd7f6f9e4a95f6f72f2987af532d8a3a19c97",
+      "checksum": "sha256:54a69f9afe0f2c9881dc126062bffc99b1de63974754896c4703b87c0b2e1043",
       "files": [
         "locales/zh-CN/001_message_templates.sql",
         "locales/zh-CN/002_template_provider_defaults.sql",
@@ -83,9 +83,9 @@
       ]
     },
     "en-US": {
-      "version": "1.4.0",
+      "version": "1.5.0",
       "required": false,
-      "checksum": "sha256:778cccce7ed6c15c3f7c87448c65a7854ff6d4ed0a65e589ed3d5c89ff9727bd",
+      "checksum": "sha256:ddef1dbd2b5c777b5d38a395541089c56ba67206914b03413dcf4d848cb88566",
       "files": [
         "locales/en-US/001_message_templates.sql",
         "locales/en-US/002_template_provider_defaults.sql",

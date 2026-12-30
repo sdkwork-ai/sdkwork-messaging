@@ -154,7 +154,7 @@ impl PostgresMessagingAdminStore {
         let rows = sqlx::query(
             "SELECT id, provider_account_id, \
                     CASE WHEN provider_account_id IS NULL THEN NULL \
-                         ELSE messaging_provider_account_ready(provider_account_id) \
+                         ELSE messaging_credential_ready(provider_account_id) \
                     END AS provider_account_ready \
              FROM messaging_email_account \
              WHERE tenant_id = $1 AND organization_id = $2 AND id = ANY($3)",
@@ -239,7 +239,7 @@ impl PostgresMessagingAdminStore {
         let rows = sqlx::query(
             "SELECT id, provider_account_id, \
                     CASE WHEN provider_account_id IS NULL THEN NULL \
-                         ELSE messaging_provider_account_ready(provider_account_id) \
+                         ELSE messaging_credential_ready(provider_account_id) \
                     END AS provider_account_ready \
              FROM messaging_sms_account \
              WHERE tenant_id = $1 AND organization_id = $2 AND id = ANY($3)",
@@ -392,7 +392,7 @@ impl PostgresMessagingAdminStore {
                     a.enabled AS account_enabled, (a.secret_ciphertext IS NOT NULL) AS has_secret, \
                     a.provider_account_id, \
                     (a.secret_ciphertext IS NOT NULL \
-                     OR messaging_provider_account_ready(a.provider_account_id)) AS credentials_ready \
+                     OR messaging_credential_ready(a.provider_account_id)) AS credentials_ready \
              FROM messaging_email_sender s \
              JOIN messaging_email_account a ON a.id = s.account_id \
              WHERE s.tenant_id = $1 AND s.organization_id = $2 AND s.id = ANY($3) AND s.deleted_at IS NULL",        )
@@ -437,7 +437,7 @@ impl PostgresMessagingAdminStore {
             "SELECT s.id, s.account_id, a.name AS account_name, s.sign_name, s.enabled, s.version, s.created_at, s.updated_at, \
                     s.provider_account_id, s.is_default, \
                     CASE WHEN s.provider_account_id IS NULL THEN NULL \
-                         ELSE messaging_provider_account_ready(s.provider_account_id) \
+                         ELSE messaging_credential_ready(s.provider_account_id) \
                     END AS provider_account_ready \
              FROM messaging_sms_signature s \
              JOIN messaging_sms_account a ON a.id = s.account_id \
@@ -468,8 +468,8 @@ impl PostgresMessagingAdminStore {
                     s.provider_account_id, \
                     a.provider_account_id AS account_provider_account_id, \
                     (a.secret_ciphertext IS NOT NULL \
-                     OR messaging_provider_account_ready(s.provider_account_id) \
-                     OR messaging_provider_account_ready(a.provider_account_id)) AS credentials_ready \
+                     OR messaging_credential_ready(s.provider_account_id) \
+                     OR messaging_credential_ready(a.provider_account_id)) AS credentials_ready \
              FROM messaging_sms_signature s \
              JOIN messaging_sms_account a ON a.id = s.account_id \
              WHERE s.tenant_id = $1 AND s.organization_id = $2 AND s.id = ANY($3) AND s.deleted_at IS NULL",
@@ -3704,7 +3704,7 @@ impl MessagingAdminStore for PostgresMessagingAdminStore {
             "SELECT s.id, s.account_id, a.name AS account_name, s.sign_name, s.enabled, s.version, s.created_at, s.updated_at, \
                     s.provider_account_id, s.is_default, \
                     CASE WHEN s.provider_account_id IS NULL THEN NULL \
-                         ELSE messaging_provider_account_ready(s.provider_account_id) \
+                         ELSE messaging_credential_ready(s.provider_account_id) \
                     END AS provider_account_ready \
              FROM messaging_sms_signature s \
              JOIN messaging_sms_account a ON a.id = s.account_id \

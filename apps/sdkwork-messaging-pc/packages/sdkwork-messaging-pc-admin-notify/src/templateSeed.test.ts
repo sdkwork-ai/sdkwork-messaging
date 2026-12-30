@@ -266,6 +266,8 @@ const EMAIL_CODES = [
   "password_expiring",
   "device_removed",
   "profile_updated",
+  "email_bind_code",
+  "oauth_email_binding_code",
 ];
 
 /** Marketing email bodies must offer an unsubscribe path. */
@@ -370,6 +372,7 @@ const SMS_CODES = [
   "contract_signed",
   "referral_reward",
   "privacy_request_received",
+  "oauth_phone_binding_code",
 ];
 
 /** Marketing bodies must carry a carrier-required opt-out instruction. */
@@ -497,6 +500,22 @@ describe("localized template seed content", () => {
         }
       });
 
+      it("ships binding-specific templates for phone/email ownership proof", () => {
+        const emailCodes = rows
+          .filter((row) => row.channel === "email")
+          .map((row) => row.code);
+        const smsCodes = rows
+          .filter((row) => row.channel === "sms")
+          .map((row) => row.code);
+        for (const code of ["email_bind_code", "oauth_email_binding_code"]) {
+          expect(emailCodes, `missing binding email template ${code}`).toContain(code);
+        }
+        expect(smsCodes, "missing oauth phone binding SMS template").toContain(
+          "oauth_phone_binding_code",
+        );
+        expect(smsCodes, "missing phone binding SMS template").toContain("phone_bind_code");
+      });
+
       it("ships self-contained HTML email bodies", () => {
         for (const row of rows.filter((candidate) => candidate.channel === "email")) {
           expect(looksLikeHtml(row.content), `${row.code} must be HTML`).toBe(true);
@@ -553,6 +572,11 @@ describe("localized template seed content", () => {
     expect(zh.map((row) => `${row.channel}:${row.code}`)).toEqual(
       en.map((row) => `${row.channel}:${row.code}`),
     );
+    expect(
+      zh.map((row) => `${row.channel}:${row.code}:${[...row.variables].sort().join(",")}`),
+    ).toEqual(
+      en.map((row) => `${row.channel}:${row.code}:${[...row.variables].sort().join(",")}`),
+    );
     expect(zh[0].content).not.toBe(en[0].content);
     expect(zh[0].name).not.toBe(en[0].name);
   });
@@ -575,6 +599,9 @@ const VERIFICATION_SCENES = [
   "register",
   "password_reset",
   "bind_phone",
+  "bind_email",
+  "oauth_phone_binding",
+  "oauth_email_binding",
   "payment",
   "withdraw",
   "login_mfa",
@@ -694,6 +721,36 @@ describe("verification policy seed", () => {
           expect(cjk.test(row.body), `${row.sceneCode} must be Chinese`).toBe(true);
         }
       }
+    }
+  });
+
+  it("keeps TTL, attempt, and channel tuning identical across locales", () => {
+    const normalize = (rows: PolicyRow[]) =>
+      rows
+        .map((row) => `${row.sceneCode}:${row.channel}:${row.ttlSeconds}:${row.maxAttempts}:${row.enabled}`)
+        .sort();
+    expect(normalize(POLICIES_BY_LOCALE.get("zh-CN")!)).toEqual(
+      normalize(POLICIES_BY_LOCALE.get("en-US")!),
+    );
+  });
+
+  it("ships a matching verification template for every binding scene", () => {
+    const templates = ROWS_BY_LOCALE.get("zh-CN")!;
+    const required: ReadonlyArray<readonly [string, string]> = [
+      ["bind_phone", "phone_bind_code"],
+      ["bind_email", "email_bind_code"],
+      ["oauth_phone_binding", "oauth_phone_binding_code"],
+      ["oauth_email_binding", "oauth_email_binding_code"],
+    ];
+    for (const [scene, templateCode] of required) {
+      expect(
+        POLICIES_BY_LOCALE.get("zh-CN")!.some((row) => row.sceneCode === scene),
+        `missing verification policy for ${scene}`,
+      ).toBe(true);
+      expect(
+        templates.some((row) => row.code === templateCode),
+        `missing verification template ${templateCode}`,
+      ).toBe(true);
     }
   });
 

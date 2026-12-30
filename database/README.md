@@ -80,9 +80,10 @@ against: `messaging_verification_challenge` holds a composite foreign key on
 installation with **zero** policy rows cannot create a challenge at all —
 login / register / password-reset flows fail on the foreign key.
 
-The `standard` profile therefore seeds 14 policies per locale: seven scenes
-(`login`, `register`, `password_reset`, `bind_phone`, `payment`, `withdraw`,
-`login_mfa`) on both channels. Each row carries:
+The `standard` profile therefore seeds 20 policies per locale: ten scenes
+(`login`, `register`, `password_reset`, `bind_phone`, `bind_email`,
+`oauth_phone_binding`, `oauth_email_binding`, `payment`, `withdraw`, `login_mfa`)
+on both channels. Each row carries:
 
 - a tuned `ttl_seconds` / `max_attempts` pair — shorter windows and fewer
   attempts for high-risk scenes (password reset, payment, withdraw), longer
@@ -178,7 +179,7 @@ pre-seeded and the IAM account center owns those rows. Binding the default
 Tencent Cloud signature/account and the Tencent Exmail account in the console is
 the only manual step before both channels can deliver.
 
-`messaging_provider_account_ready` resolves the IAM tables at run time
+`messaging_credential_ready` resolves the IAM tables at run time
 (`EXECUTE`), so an installation without the IAM module reports "not ready"
 instead of failing every signature/account read.
 
@@ -186,8 +187,8 @@ instead of failing every signature/account read.
 
 The `standard` profile ships a complete, operator-editable template catalog for
 the canonical installation scope (tenant `100001` / organization `0`), covering
-both channels so a fresh install can go live with a copy edit: **87 email + 92
-SMS = 179 templates per locale**, across thirteen business areas (identity and
+both channels so a fresh install can go live with a copy edit: **89 email + 93
+SMS = 182 templates per locale**, across thirteen business areas (identity and
 verification, account security, orders and payments, billing and tax,
 subscriptions and membership, team and organization, API and developer, domains
 and certificates, service status, support tickets, partner programme, marketing,

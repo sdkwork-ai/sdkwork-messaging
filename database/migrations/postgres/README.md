@@ -23,6 +23,15 @@ lifecycle history and `MUST NOT` be deleted or edited after being applied.
 | `0006_email_provider_expansion` | `receive_enabled` plus the expanded email provider constraint. |
 | `0007_drop_legacy_channel_compat` | Retires the compatibility table again on databases that had already applied `0004`. |
 | `0008_enterprise_mail_provider` | Accepts the `enterprise_mail` provider used by the default enterprise mailbox seed. |
+| `0009_message_template_provider_binding` | Binds seeded templates to provider accounts and tracks provider-side template ids. |
+| `0010_sms_signature_provider_account` | Adds cloud provider-account binding to SMS signatures and the readiness probe. |
+| `0011_email_account_provider_account` | Adds cloud provider-account binding to email accounts. |
+| `0012_sms_account_provider_account` | Adds cloud provider-account binding to SMS accounts. |
+| `0013_enterprise_mail_providers` | Accepts additional enterprise mailbox providers. |
+| `0014_more_enterprise_mail_providers` | Accepts the remaining consumer mailbox providers. |
+| `0015_sms_signature_default` | Seeds the default SMS signature binding. |
+| `0016_messaging_reference_indexes` | Adds supporting indexes for foreign-key/reference columns. |
+| `0017_rename_credential_readiness_function` | Renames the readiness probe to `messaging_credential_ready` and drops the legacy function name. |
 
 Every `.up.sql` file carries the metadata header required by
 `DATABASE_FRAMEWORK_SPEC.md` §7.2 (engine, module, purpose, rollback strategy,

@@ -1450,7 +1450,7 @@ CREATE INDEX IF NOT EXISTS idx_messaging_sms_signature_provider_account
 
 -- Credential-readiness probe (EXECUTE defers IAM relation resolution to run
 -- time so messaging stays independently deployable).
-CREATE OR REPLACE FUNCTION messaging_provider_account_ready(p_account_id TEXT)
+CREATE OR REPLACE FUNCTION messaging_credential_ready(p_account_id TEXT)
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 STABLE
@@ -1764,7 +1764,7 @@ CREATE INDEX IF NOT EXISTS idx_messaging_sms_signature_provider_account
 -- it sits behind a `to_regclass` guard. The EXECUTE below defers resolution to
 -- run time, so an installation without the IAM module simply reports "not
 -- ready" instead of failing every signature read.
-CREATE OR REPLACE FUNCTION messaging_provider_account_ready(p_account_id TEXT)
+CREATE OR REPLACE FUNCTION messaging_credential_ready(p_account_id TEXT)
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 STABLE

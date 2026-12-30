@@ -99,5 +99,41 @@ VALUES
         600, 5, '[{{appName}}] Your two-factor login code',
         '<p>Hi,</p><p>Your two-factor login code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:6px;color:#0369a1">{{code}}</p><p>The code expires in {{ttlMinutes}} minutes.</p>',
         TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+    ),
+    (
+        9500000001084, 'seed-vpolicy-en-bind-email-sms', 100001, 0, 'bind_email', 'sms',
+        300, 5, NULL,
+        'Your email binding code is {{code}}. It expires in {{ttlMinutes}} minutes.',
+        TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+    ),
+    (
+        9500000001085, 'seed-vpolicy-en-oauth-phone-binding-sms', 100001, 0, 'oauth_phone_binding', 'sms',
+        300, 5, NULL,
+        'Your account linking phone code is {{code}}. It expires in {{ttlMinutes}} minutes.',
+        TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+    ),
+    (
+        9500000001086, 'seed-vpolicy-en-oauth-email-binding-sms', 100001, 0, 'oauth_email_binding', 'sms',
+        300, 5, NULL,
+        'Your account linking email code is {{code}}. It expires in {{ttlMinutes}} minutes.',
+        TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+    ),
+    (
+        9500000001087, 'seed-vpolicy-en-bind-email-email', 100001, 0, 'bind_email', 'email',
+        600, 5, '[{{appName}}] Verify the email you are linking',
+        '<p>Hi,</p><p>You are linking this email address to your <strong>{{appName}}</strong> account. Your code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:6px;color:#0369a1">{{code}}</p><p>The code expires in {{ttlMinutes}} minutes.</p>',
+        TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+    ),
+    (
+        9500000001088, 'seed-vpolicy-en-oauth-phone-binding-email', 100001, 0, 'oauth_phone_binding', 'email',
+        600, 5, '[{{appName}}] Verify the phone number for your linked account',
+        '<p>Hi,</p><p>You are signing in to <strong>{{appName}}</strong> with a third-party account and linking a phone number. Your code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:6px;color:#0369a1">{{code}}</p><p>The code expires in {{ttlMinutes}} minutes.</p>',
+        TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+    ),
+    (
+        9500000001089, 'seed-vpolicy-en-oauth-email-binding-email', 100001, 0, 'oauth_email_binding', 'email',
+        600, 5, '[{{appName}}] Verify the email for your linked account',
+        '<p>Hi,</p><p>You are signing in to <strong>{{appName}}</strong> with a third-party account and linking an email address. Your code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:6px;color:#0369a1">{{code}}</p><p>The code expires in {{ttlMinutes}} minutes.</p>',
+        TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
     )
 ON CONFLICT DO NOTHING;

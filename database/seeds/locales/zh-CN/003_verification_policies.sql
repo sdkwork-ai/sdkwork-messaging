@@ -28,8 +28,8 @@
 -- its channel template stay visually consistent when both are rendered.
 --
 -- Reserved id block:
---   9500000001050..9500000001063  zh-CN verification policies
--- (the en-US file owns 9500000001070..9500000001083 and keeps the same
+--   9500000001050..9500000001069  zh-CN verification policies
+-- (the en-US file owns 9500000001070..9500000001089 and keeps the same
 --  (scene_code, channel) key set)
 
 INSERT INTO messaging_verification_policy (
@@ -122,6 +122,42 @@ VALUES
         9500000001063, 'seed-vpolicy-zh-login-mfa-email', 100001, 0, 'login_mfa', 'email',
         600, 5, '【{{appName}}】登录二次验证',
         '<p>您好，</p><p>您的登录二次验证码为：</p><p style="font-size:28px;font-weight:700;letter-spacing:6px;color:#0369a1">{{code}}</p><p>验证码 {{ttlMinutes}} 分钟内有效。</p>',
+        TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+    ),
+    (
+        9500000001064, 'seed-vpolicy-zh-bind-email-sms', 100001, 0, 'bind_email', 'sms',
+        300, 5, NULL,
+        '您正在绑定邮箱，验证码为 {{code}}，{{ttlMinutes}} 分钟内有效。',
+        TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+    ),
+    (
+        9500000001065, 'seed-vpolicy-zh-oauth-phone-binding-sms', 100001, 0, 'oauth_phone_binding', 'sms',
+        300, 5, NULL,
+        '您正在关联账号，手机验证码为 {{code}}，{{ttlMinutes}} 分钟内有效。',
+        TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+    ),
+    (
+        9500000001066, 'seed-vpolicy-zh-oauth-email-binding-sms', 100001, 0, 'oauth_email_binding', 'sms',
+        300, 5, NULL,
+        '您正在关联账号，邮箱验证码为 {{code}}，{{ttlMinutes}} 分钟内有效。',
+        TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+    ),
+    (
+        9500000001067, 'seed-vpolicy-zh-bind-email-email', 100001, 0, 'bind_email', 'email',
+        600, 5, '【{{appName}}】绑定邮箱验证码',
+        '<p>您好，</p><p>您正在为 <strong>{{appName}}</strong> 账户绑定邮箱，验证码为：</p><p style="font-size:28px;font-weight:700;letter-spacing:6px;color:#0369a1">{{code}}</p><p>验证码 {{ttlMinutes}} 分钟内有效。</p>',
+        TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+    ),
+    (
+        9500000001068, 'seed-vpolicy-zh-oauth-phone-binding-email', 100001, 0, 'oauth_phone_binding', 'email',
+        600, 5, '【{{appName}}】关联账号手机验证',
+        '<p>您好，</p><p>您正在使用第三方账号登录 <strong>{{appName}}</strong> 并关联手机号，验证码为：</p><p style="font-size:28px;font-weight:700;letter-spacing:6px;color:#0369a1">{{code}}</p><p>验证码 {{ttlMinutes}} 分钟内有效。</p>',
+        TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+    ),
+    (
+        9500000001069, 'seed-vpolicy-zh-oauth-email-binding-email', 100001, 0, 'oauth_email_binding', 'email',
+        600, 5, '【{{appName}}】关联账号邮箱验证',
+        '<p>您好，</p><p>您正在使用第三方账号登录 <strong>{{appName}}</strong> 并关联邮箱，验证码为：</p><p style="font-size:28px;font-weight:700;letter-spacing:6px;color:#0369a1">{{code}}</p><p>验证码 {{ttlMinutes}} 分钟内有效。</p>',
         TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
     )
 ON CONFLICT DO NOTHING;

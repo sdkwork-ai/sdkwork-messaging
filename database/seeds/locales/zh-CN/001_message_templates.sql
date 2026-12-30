@@ -1664,5 +1664,32 @@ VALUES
         '["requestType","slaDays"]'::jsonb,
         'pending', '待服务商审核通过后启用', 'draft',
         CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+    ),
+    (
+        950000001210, 'seed-tpl-zh-email-email-bind-code', 100001, 0,
+        'email', 'email_bind_code', '绑定邮箱验证码通知',
+        '【{{appName}}】绑定邮箱的验证码为 {{code}}',
+        '<div style="font-family:-apple-system,BlinkMacSystemFont,''Segoe UI'',''PingFang SC'',''Microsoft YaHei'',sans-serif;max-width:600px;margin:0 auto;color:#0f172a;line-height:1.7"><h2 style="font-size:20px;margin:0 0 16px">绑定邮箱</h2><p>您好，</p><p>您正在为 <strong>{{appName}}</strong> 账户绑定此邮箱，验证码为：</p><p style="font-size:28px;font-weight:700;letter-spacing:6px;color:#0369a1">{{code}}</p><p>验证码 {{ttlMinutes}} 分钟内有效。请勿向任何人透露此验证码。</p><p>如非本人操作，请忽略本邮件。</p><hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0 12px" /><p style="font-size:12px;color:#64748b;margin:0">本邮件由系统自动发送，请勿直接回复；如需帮助请联系客服。</p></div>',
+        '["appName", "code", "ttlMinutes"]'::jsonb,
+        'not_applicable', NULL, 'active',
+        CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+    ),
+    (
+        950000001211, 'seed-tpl-zh-email-oauth-email-binding-code', 100001, 0,
+        'email', 'oauth_email_binding_code', '关联账号邮箱验证码通知',
+        '【{{appName}}】关联账号的邮箱验证码为 {{code}}',
+        '<div style="font-family:-apple-system,BlinkMacSystemFont,''Segoe UI'',''PingFang SC'',''Microsoft YaHei'',sans-serif;max-width:600px;margin:0 auto;color:#0f172a;line-height:1.7"><h2 style="font-size:20px;margin:0 0 16px">验证邮箱并关联账号</h2><p>您好，</p><p>您正在使用第三方账号登录 <strong>{{appName}}</strong>，请验证此邮箱以关联您已有的账号：</p><p style="font-size:28px;font-weight:700;letter-spacing:6px;color:#0369a1">{{code}}</p><p>验证码 {{ttlMinutes}} 分钟内有效。如非本人操作，请忽略本邮件并尽快修改密码。</p><hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0 12px" /><p style="font-size:12px;color:#64748b;margin:0">本邮件由系统自动发送，请勿直接回复；如需帮助请联系客服。</p></div>',
+        '["appName", "code", "ttlMinutes"]'::jsonb,
+        'not_applicable', NULL, 'active',
+        CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+    ),
+    (
+        950000001170, 'seed-tpl-zh-sms-oauth-phone-binding-code', 100001, 0,
+        'sms', 'oauth_phone_binding_code', '关联账号手机验证码短信',
+        NULL,
+        '您正在使用第三方账号登录 {{appName}}，关联账号的手机验证码为 {{code}}，{{ttlMinutes}} 分钟内有效。',
+        '["appName", "code", "ttlMinutes"]'::jsonb,
+        'pending', '待服务商审核通过后启用', 'draft',
+        CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
     )
 ON CONFLICT DO NOTHING;

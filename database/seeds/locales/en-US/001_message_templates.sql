@@ -1643,5 +1643,32 @@ VALUES
         '["requestType","slaDays"]'::jsonb,
         'pending', 'Awaiting provider approval', 'draft',
         CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+    ),
+    (
+        950000001250, 'seed-tpl-en-email-email-bind-code', 100001, 0,
+        'email', 'email_bind_code', 'Email binding verification code',
+        '[{{appName}}] Your email binding code is {{code}}',
+        '<div style="font-family:-apple-system,BlinkMacSystemFont,''Segoe UI'',''PingFang SC'',''Microsoft YaHei'',sans-serif;max-width:600px;margin:0 auto;color:#0f172a;line-height:1.7"><h2 style="font-size:20px;margin:0 0 16px">Bind your email</h2><p>Hi,</p><p>You are adding this email address to your <strong>{{appName}}</strong> account. Your verification code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:6px;color:#0369a1">{{code}}</p><p>The code expires in {{ttlMinutes}} minutes. Never share it with anyone.</p><p>If this was not you, ignore this email.</p><hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0 12px" /><p style="font-size:12px;color:#64748b;margin:0">This message was sent automatically. Please do not reply; contact support if you need help.</p></div>',
+        '["appName", "code", "ttlMinutes"]'::jsonb,
+        'not_applicable', NULL, 'active',
+        CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+    ),
+    (
+        950000001251, 'seed-tpl-en-email-oauth-email-binding-code', 100001, 0,
+        'email', 'oauth_email_binding_code', 'Link account email verification code',
+        '[{{appName}}] Your account linking code is {{code}}',
+        '<div style="font-family:-apple-system,BlinkMacSystemFont,''Segoe UI'',''PingFang SC'',''Microsoft YaHei'',sans-serif;max-width:600px;margin:0 auto;color:#0f172a;line-height:1.7"><h2 style="font-size:20px;margin:0 0 16px">Verify your email to link your account</h2><p>Hi,</p><p>You are signing in to <strong>{{appName}}</strong> with a third-party account. Verify this email to link it with your existing account:</p><p style="font-size:28px;font-weight:700;letter-spacing:6px;color:#0369a1">{{code}}</p><p>The code expires in {{ttlMinutes}} minutes. If this was not you, ignore this email and change your password.</p><hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0 12px" /><p style="font-size:12px;color:#64748b;margin:0">This message was sent automatically. Please do not reply; contact support if you need help.</p></div>',
+        '["appName", "code", "ttlMinutes"]'::jsonb,
+        'not_applicable', NULL, 'active',
+        CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+    ),
+    (
+        950000001190, 'seed-tpl-en-sms-oauth-phone-binding-code', 100001, 0,
+        'sms', 'oauth_phone_binding_code', 'Link account phone verification code SMS',
+        NULL,
+        'You are signing in to {{appName}} with a third-party account. Your phone linking code is {{code}}. It expires in {{ttlMinutes}} minutes.',
+        '["appName", "code", "ttlMinutes"]'::jsonb,
+        'pending', 'Awaiting provider approval', 'draft',
+        CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
     )
 ON CONFLICT DO NOTHING;
