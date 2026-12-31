@@ -1,3 +1,111 @@
 # sdkwork-messaging-backend-sdk
 
 Backend/admin contract for notification creation, announcement publishing, app push delivery, SMS/email sends, verification policies, channel configuration, and message templates.
+
+<!-- sdkwork:sdk-docs:start -->
+<!-- sdkwork-docs:hash=32633ff2ce98fa1d9d4eb6508952e3ab8df3837514fb41951246a21a490587d1 template=1 -->
+## SDK Capability Reference (Generated)
+
+> Generated from `sdk-manifest.json`, `specs/component.spec.json`, and the family OpenAPI contract by `sdkwork-specs/tools/sync-sdk-docs.mjs`. Do not edit this block by hand; run the sync command after regenerating the SDK.
+
+### Contract
+
+| Fact | Value |
+| --- | --- |
+| Title | SDKWork Messaging Backend API |
+| SDK family | `sdkwork-messaging-backend-sdk` |
+| SDK owner | `sdkwork-messaging` |
+| API authority | `sdkwork-messaging-backend-api` |
+| Surface | `backend-api` |
+| API prefix | `/backend/v3/api` |
+| Protocol | `http-openapi` |
+| Auth | dual-token |
+| Primary client | `see generated README` |
+| License | `AGPL-3.0-or-later` |
+
+### Resource Operations
+
+| Resource | Action | HTTP | Auth | Call path | Summary |
+| --- | --- | --- | --- | --- | --- |
+| `messaging.notifications` | `list` | `GET /backend/v3/api/messaging/notifications` | dual-token | `messaging.notifications.list` | messaging.notifications.list |
+| `messaging.notifications` | `create` | `POST /backend/v3/api/messaging/notifications` | dual-token | `messaging.notifications.create` | messaging.notifications.create |
+| `messaging.announcements` | `list` | `GET /backend/v3/api/messaging/announcements` | dual-token | `messaging.announcements.list` | messaging.announcements.list |
+| `messaging.announcements` | `create` | `POST /backend/v3/api/messaging/announcements` | dual-token | `messaging.announcements.create` | messaging.announcements.publish |
+| `messaging.pushMessages` | `list` | `GET /backend/v3/api/messaging/push_messages` | dual-token | `messaging.pushMessages.list` | messaging.pushMessages.list |
+| `messaging.pushMessages` | `create` | `POST /backend/v3/api/messaging/push_messages` | dual-token | `messaging.pushMessages.create` | messaging.pushMessages.send |
+| `messaging.outboundMessages` | `list` | `GET /backend/v3/api/messaging/outbound_messages` | dual-token | `messaging.outboundMessages.list` | messaging.outboundMessages.list |
+| `messaging.outboundMessages` | `create` | `POST /backend/v3/api/messaging/outbound_messages` | dual-token | `messaging.outboundMessages.create` | messaging.outboundMessages.send |
+| `messaging.emailSendRecords` | `list` | `GET /backend/v3/api/messaging/email/send_records` | dual-token | `messaging.emailSendRecords.list` | messaging.emailSendRecords.list |
+| `messaging.emailSendRecords` | `retrieve` | `GET /backend/v3/api/messaging/email/send_records/{recordId}` | dual-token | `messaging.emailSendRecords.retrieve` | messaging.emailSendRecords.retrieve |
+| `messaging.emailSendRecords` | `create` | `POST /backend/v3/api/messaging/email/send_records/{recordId}/resend` | dual-token | `messaging.emailSendRecords.create` | messaging.emailSendRecords.redispatch |
+| `messaging.smsSendRecords` | `list` | `GET /backend/v3/api/messaging/sms/send_records` | dual-token | `messaging.smsSendRecords.list` | messaging.smsSendRecords.list |
+| `messaging.smsSendRecords` | `retrieve` | `GET /backend/v3/api/messaging/sms/send_records/{recordId}` | dual-token | `messaging.smsSendRecords.retrieve` | messaging.smsSendRecords.retrieve |
+| `messaging.smsSendRecords` | `create` | `POST /backend/v3/api/messaging/sms/send_records/{recordId}/resend` | dual-token | `messaging.smsSendRecords.create` | messaging.smsSendRecords.redispatch |
+| `messaging.dashboard` | `retrieve` | `GET /backend/v3/api/messaging/dashboard` | dual-token | `messaging.dashboard.retrieve` | messaging.dashboard.retrieve |
+| `messaging.verificationPolicies` | `list` | `GET /backend/v3/api/messaging/verification_policies` | dual-token | `messaging.verificationPolicies.list` | messaging.verificationPolicies.list |
+| `messaging.verificationPolicies` | `update` | `PUT /backend/v3/api/messaging/verification_policies/{policyId}` | dual-token | `messaging.verificationPolicies.update` | messaging.verificationPolicies.update |
+| `messaging.emailAccounts` | `list` | `GET /backend/v3/api/messaging/email/accounts` | dual-token | `messaging.emailAccounts.list` | messaging.emailAccounts.list |
+| `messaging.emailAccounts` | `create` | `POST /backend/v3/api/messaging/email/accounts` | dual-token | `messaging.emailAccounts.create` | messaging.emailAccounts.create |
+| `messaging.emailAccounts` | `retrieve` | `GET /backend/v3/api/messaging/email/accounts/{accountId}` | dual-token | `messaging.emailAccounts.retrieve` | messaging.emailAccounts.retrieve |
+| `messaging.emailAccounts` | `update` | `PUT /backend/v3/api/messaging/email/accounts/{accountId}` | dual-token | `messaging.emailAccounts.update` | messaging.emailAccounts.update |
+| `messaging.emailAccounts` | `delete` | `DELETE /backend/v3/api/messaging/email/accounts/{accountId}` | dual-token | `messaging.emailAccounts.delete` | messaging.emailAccounts.delete |
+| `messaging.emailProviders` | `initialize` | `POST /backend/v3/api/messaging/email/providers/{provider}/initialize` | dual-token | `messaging.emailProviders.initialize` | messaging.emailProviders.initialize |
+| `messaging.emailSenders` | `list` | `GET /backend/v3/api/messaging/email/senders` | dual-token | `messaging.emailSenders.list` | messaging.emailSenders.list |
+| `messaging.emailSenders` | `create` | `POST /backend/v3/api/messaging/email/senders` | dual-token | `messaging.emailSenders.create` | messaging.emailSenders.create |
+| `messaging.emailSenders` | `retrieve` | `GET /backend/v3/api/messaging/email/senders/{senderId}` | dual-token | `messaging.emailSenders.retrieve` | messaging.emailSenders.retrieve |
+| `messaging.emailSenders` | `update` | `PUT /backend/v3/api/messaging/email/senders/{senderId}` | dual-token | `messaging.emailSenders.update` | messaging.emailSenders.update |
+| `messaging.emailSenders` | `delete` | `DELETE /backend/v3/api/messaging/email/senders/{senderId}` | dual-token | `messaging.emailSenders.delete` | messaging.emailSenders.delete |
+| `messaging.emailSendRules` | `list` | `GET /backend/v3/api/messaging/email/send_rules` | dual-token | `messaging.emailSendRules.list` | messaging.emailSendRules.list |
+| `messaging.emailSendRules` | `update` | `PUT /backend/v3/api/messaging/email/send_rules/{scenario}` | dual-token | `messaging.emailSendRules.update` | messaging.emailSendRules.update |
+| `messaging.smsAccounts` | `list` | `GET /backend/v3/api/messaging/sms/accounts` | dual-token | `messaging.smsAccounts.list` | messaging.smsAccounts.list |
+| `messaging.smsAccounts` | `create` | `POST /backend/v3/api/messaging/sms/accounts` | dual-token | `messaging.smsAccounts.create` | messaging.smsAccounts.create |
+| `messaging.smsAccounts` | `retrieve` | `GET /backend/v3/api/messaging/sms/accounts/{accountId}` | dual-token | `messaging.smsAccounts.retrieve` | messaging.smsAccounts.retrieve |
+| `messaging.smsAccounts` | `update` | `PUT /backend/v3/api/messaging/sms/accounts/{accountId}` | dual-token | `messaging.smsAccounts.update` | messaging.smsAccounts.update |
+| `messaging.smsAccounts` | `delete` | `DELETE /backend/v3/api/messaging/sms/accounts/{accountId}` | dual-token | `messaging.smsAccounts.delete` | messaging.smsAccounts.delete |
+| `messaging.smsProviders` | `initialize` | `POST /backend/v3/api/messaging/sms/providers/{provider}/initialize` | dual-token | `messaging.smsProviders.initialize` | messaging.smsProviders.initialize |
+| `messaging.smsSignatures` | `list` | `GET /backend/v3/api/messaging/sms/signatures` | dual-token | `messaging.smsSignatures.list` | messaging.smsSignatures.list |
+| `messaging.smsSignatures` | `create` | `POST /backend/v3/api/messaging/sms/signatures` | dual-token | `messaging.smsSignatures.create` | messaging.smsSignatures.create |
+| `messaging.smsSignatures` | `retrieve` | `GET /backend/v3/api/messaging/sms/signatures/{signatureId}` | dual-token | `messaging.smsSignatures.retrieve` | messaging.smsSignatures.retrieve |
+| `messaging.smsSignatures` | `update` | `PUT /backend/v3/api/messaging/sms/signatures/{signatureId}` | dual-token | `messaging.smsSignatures.update` | messaging.smsSignatures.update |
+| `messaging.smsSignatures` | `delete` | `DELETE /backend/v3/api/messaging/sms/signatures/{signatureId}` | dual-token | `messaging.smsSignatures.delete` | messaging.smsSignatures.delete |
+| `messaging.smsSendRules` | `list` | `GET /backend/v3/api/messaging/sms/send_rules` | dual-token | `messaging.smsSendRules.list` | messaging.smsSendRules.list |
+| `messaging.smsSendRules` | `update` | `PUT /backend/v3/api/messaging/sms/send_rules/{scenario}` | dual-token | `messaging.smsSendRules.update` | messaging.smsSendRules.update |
+| `messaging.templates` | `list` | `GET /backend/v3/api/messaging/templates` | dual-token | `messaging.templates.list` | messaging.templates.list |
+| `messaging.templates` | `create` | `POST /backend/v3/api/messaging/templates` | dual-token | `messaging.templates.create` | messaging.templates.create |
+| `messaging.templates` | `retrieve` | `GET /backend/v3/api/messaging/templates/{templateId}` | dual-token | `messaging.templates.retrieve` | messaging.templates.retrieve |
+| `messaging.templates` | `update` | `PUT /backend/v3/api/messaging/templates/{templateId}` | dual-token | `messaging.templates.update` | messaging.templates.update |
+| `messaging.templates` | `delete` | `DELETE /backend/v3/api/messaging/templates/{templateId}` | dual-token | `messaging.templates.delete` | messaging.templates.delete |
+| `messaging.templateProviders` | `list` | `GET /backend/v3/api/messaging/templates/{templateId}/providers` | dual-token | `messaging.templateProviders.list` | messaging.templateProviders.list |
+| `messaging.templateProviders` | `sync` | `POST /backend/v3/api/messaging/templates/{templateId}/providers/sync` | dual-token | `messaging.templateProviders.sync` | messaging.templateProviders.sync |
+| `messaging.templateProviders` | `update` | `PUT /backend/v3/api/messaging/templates/{templateId}/providers/{provider}` | dual-token | `messaging.templateProviders.update` | messaging.templateProviders.update |
+
+### Language Packages
+
+| Language | Package | Install | Workspace | Status |
+| --- | --- | --- | --- | --- |
+| TypeScript | `@sdkwork/messaging-backend-sdk` | `npm install @sdkwork/messaging-backend-sdk` | `sdkwork-messaging-backend-sdk-typescript` | materialized |
+
+### Dependency SDKs
+
+No dependency SDKs declared (`sdkDependencies: []`).
+
+### Agent And Machine Entrypoints
+
+- [AGENTS.md](AGENTS.md) — agent integration guide
+- [sdk-capabilities.json](sdk-capabilities.json) — machine-readable capability index
+- [messaging-backend-sdk-integration/SKILL.md](skills/messaging-backend-sdk-integration/SKILL.md) — integration skill (declared in [skills/README.md](skills/README.md))
+- Generated language READMEs: `sdkwork-messaging-backend-sdk-typescript/generated/server-openapi/README.md`
+
+### Regenerate And Verify
+
+Run from the repository root:
+
+```bash
+node ../sdkwork-specs/tools/sync-sdk-docs.mjs --repo .
+node ../sdkwork-specs/tools/check-sdk-docs-standard.mjs --repo .
+```
+
+### License
+
+`AGPL-3.0-or-later` — see repository [LICENSE](../../LICENSE).
+<!-- sdkwork:sdk-docs:end -->

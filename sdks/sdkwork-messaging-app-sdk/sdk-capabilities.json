@@ -1,0 +1,160 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.sdk.capabilities",
+  "templateVersion": "1",
+  "sourceFingerprint": "sha256:ab16f1120d91884ae1bbfe34cda70c25c2b34e6036daa31a29e524f4957102be",
+  "generatedBy": "sdkwork-specs/tools/sync-sdk-docs.mjs",
+  "sdkFamily": "sdkwork-messaging-app-sdk",
+  "sdkName": "sdkwork-messaging-app-sdk",
+  "title": "SDKWork Messaging App API",
+  "sdkOwner": "sdkwork-messaging",
+  "apiAuthority": "sdkwork-messaging-app-api",
+  "apiPrefix": "/app/v3/api",
+  "surface": "app-api",
+  "protocol": "http-openapi",
+  "authModes": [
+    "credential-entry-bootstrap",
+    "dual-token"
+  ],
+  "primaryClient": null,
+  "packageName": "@sdkwork/messaging-app-sdk",
+  "languages": [
+    {
+      "language": "typescript",
+      "packageName": "@sdkwork/messaging-app-sdk",
+      "transportPackageName": "sdkwork-messaging-app-sdk-generated-typescript",
+      "workspace": "sdkwork-messaging-app-sdk-typescript",
+      "generatedOutput": "sdkwork-messaging-app-sdk-typescript/generated/server-openapi",
+      "generatedReadme": "sdkwork-messaging-app-sdk-typescript/generated/server-openapi/README.md",
+      "install": "npm install @sdkwork/messaging-app-sdk",
+      "status": "materialized",
+      "version": "1.5.0"
+    }
+  ],
+  "resources": [
+    {
+      "name": "messaging.announcements",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "announcements.list",
+          "callPath": "messaging.announcements.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/messaging/announcements",
+          "auth": "dual-token",
+          "summary": "messaging.announcements.list"
+        },
+        {
+          "operationId": "announcements.acknowledge",
+          "callPath": "messaging.announcements.acknowledge",
+          "action": "acknowledge",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/messaging/announcements/{announcementId}/acknowledge",
+          "auth": "dual-token",
+          "summary": "messaging.announcements.acknowledge"
+        }
+      ]
+    },
+    {
+      "name": "messaging.notifications",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "notifications.list",
+          "callPath": "messaging.notifications.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/messaging/notifications",
+          "auth": "dual-token",
+          "summary": "messaging.notifications.list"
+        },
+        {
+          "operationId": "notifications.read",
+          "callPath": "messaging.notifications.read",
+          "action": "read",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/messaging/notifications/{notificationId}/read",
+          "auth": "dual-token",
+          "summary": "messaging.notifications.markRead"
+        }
+      ]
+    },
+    {
+      "name": "messaging.pushDevices",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "pushDevices.create",
+          "callPath": "messaging.pushDevices.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/messaging/push_devices",
+          "auth": "dual-token",
+          "summary": "messaging.pushDevices.register"
+        },
+        {
+          "operationId": "pushDevices.delete",
+          "callPath": "messaging.pushDevices.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/app/v3/api/messaging/push_devices/{deviceId}",
+          "auth": "dual-token",
+          "summary": "messaging.pushDevices.unregister"
+        }
+      ]
+    },
+    {
+      "name": "messaging.verificationCodes",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "verificationCodes.create",
+          "callPath": "messaging.verificationCodes.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/messaging/verification_codes",
+          "auth": "credential-entry-bootstrap",
+          "summary": "messaging.verificationCodes.create"
+        },
+        {
+          "operationId": "verificationCodes.verify",
+          "callPath": "messaging.verificationCodes.verify",
+          "action": "verify",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/messaging/verification_codes/verify",
+          "auth": "credential-entry-bootstrap",
+          "summary": "messaging.verificationCodes.verify"
+        }
+      ]
+    }
+  ],
+  "dependencies": [],
+  "docs": {
+    "readme": "README.md",
+    "agents": "AGENTS.md",
+    "capabilities": "sdk-capabilities.json",
+    "skill": "skills/messaging-app-sdk-integration/SKILL.md",
+    "repoIndex": "sdks/README.md",
+    "generatedReadmes": [
+      "sdkwork-messaging-app-sdk-typescript/generated/server-openapi/README.md"
+    ]
+  },
+  "regenerate": {
+    "generate": null,
+    "syncDocs": "node ../sdkwork-specs/tools/sync-sdk-docs.mjs --repo .",
+    "checkDocs": "node ../sdkwork-specs/tools/check-sdk-docs-standard.mjs --repo .",
+    "verify": []
+  },
+  "constraints": [
+    "no-raw-http-for-missing-methods",
+    "no-generated-output-edits",
+    "no-local-dto-forks",
+    "no-manual-auth-headers",
+    "no-tenant-selector-parameters",
+    "no-client-generated-trace-id",
+    "no-dependency-api-regeneration",
+    "no-backend-sdk-outside-backend-admin",
+    "no-hardcoded-credentials"
+  ]
+}

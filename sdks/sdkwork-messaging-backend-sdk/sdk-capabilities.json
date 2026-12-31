@@ -1,0 +1,630 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.sdk.capabilities",
+  "templateVersion": "1",
+  "sourceFingerprint": "sha256:32633ff2ce98fa1d9d4eb6508952e3ab8df3837514fb41951246a21a490587d1",
+  "generatedBy": "sdkwork-specs/tools/sync-sdk-docs.mjs",
+  "sdkFamily": "sdkwork-messaging-backend-sdk",
+  "sdkName": "sdkwork-messaging-backend-sdk",
+  "title": "SDKWork Messaging Backend API",
+  "sdkOwner": "sdkwork-messaging",
+  "apiAuthority": "sdkwork-messaging-backend-api",
+  "apiPrefix": "/backend/v3/api",
+  "surface": "backend-api",
+  "protocol": "http-openapi",
+  "authModes": [
+    "dual-token"
+  ],
+  "primaryClient": null,
+  "packageName": "@sdkwork/messaging-backend-sdk",
+  "languages": [
+    {
+      "language": "typescript",
+      "packageName": "@sdkwork/messaging-backend-sdk",
+      "transportPackageName": "sdkwork-messaging-backend-sdk-generated-typescript",
+      "workspace": "sdkwork-messaging-backend-sdk-typescript",
+      "generatedOutput": "sdkwork-messaging-backend-sdk-typescript/generated/server-openapi",
+      "generatedReadme": "sdkwork-messaging-backend-sdk-typescript/generated/server-openapi/README.md",
+      "install": "npm install @sdkwork/messaging-backend-sdk",
+      "status": "materialized",
+      "version": "1.5.0"
+    }
+  ],
+  "resources": [
+    {
+      "name": "messaging.announcements",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "announcements.list",
+          "callPath": "messaging.announcements.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/announcements",
+          "auth": "dual-token",
+          "summary": "messaging.announcements.list"
+        },
+        {
+          "operationId": "announcements.create",
+          "callPath": "messaging.announcements.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/messaging/announcements",
+          "auth": "dual-token",
+          "summary": "messaging.announcements.publish"
+        }
+      ]
+    },
+    {
+      "name": "messaging.dashboard",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "dashboard.retrieve",
+          "callPath": "messaging.dashboard.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/dashboard",
+          "auth": "dual-token",
+          "summary": "messaging.dashboard.retrieve"
+        }
+      ]
+    },
+    {
+      "name": "messaging.emailAccounts",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "emailAccounts.list",
+          "callPath": "messaging.emailAccounts.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/email/accounts",
+          "auth": "dual-token",
+          "summary": "messaging.emailAccounts.list"
+        },
+        {
+          "operationId": "emailAccounts.create",
+          "callPath": "messaging.emailAccounts.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/messaging/email/accounts",
+          "auth": "dual-token",
+          "summary": "messaging.emailAccounts.create"
+        },
+        {
+          "operationId": "emailAccounts.retrieve",
+          "callPath": "messaging.emailAccounts.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/email/accounts/{accountId}",
+          "auth": "dual-token",
+          "summary": "messaging.emailAccounts.retrieve"
+        },
+        {
+          "operationId": "emailAccounts.update",
+          "callPath": "messaging.emailAccounts.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/messaging/email/accounts/{accountId}",
+          "auth": "dual-token",
+          "summary": "messaging.emailAccounts.update"
+        },
+        {
+          "operationId": "emailAccounts.delete",
+          "callPath": "messaging.emailAccounts.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/messaging/email/accounts/{accountId}",
+          "auth": "dual-token",
+          "summary": "messaging.emailAccounts.delete"
+        }
+      ]
+    },
+    {
+      "name": "messaging.emailProviders",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "emailProviders.initialize",
+          "callPath": "messaging.emailProviders.initialize",
+          "action": "initialize",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/messaging/email/providers/{provider}/initialize",
+          "auth": "dual-token",
+          "summary": "messaging.emailProviders.initialize"
+        }
+      ]
+    },
+    {
+      "name": "messaging.emailSenders",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "emailSenders.list",
+          "callPath": "messaging.emailSenders.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/email/senders",
+          "auth": "dual-token",
+          "summary": "messaging.emailSenders.list"
+        },
+        {
+          "operationId": "emailSenders.create",
+          "callPath": "messaging.emailSenders.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/messaging/email/senders",
+          "auth": "dual-token",
+          "summary": "messaging.emailSenders.create"
+        },
+        {
+          "operationId": "emailSenders.retrieve",
+          "callPath": "messaging.emailSenders.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/email/senders/{senderId}",
+          "auth": "dual-token",
+          "summary": "messaging.emailSenders.retrieve"
+        },
+        {
+          "operationId": "emailSenders.update",
+          "callPath": "messaging.emailSenders.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/messaging/email/senders/{senderId}",
+          "auth": "dual-token",
+          "summary": "messaging.emailSenders.update"
+        },
+        {
+          "operationId": "emailSenders.delete",
+          "callPath": "messaging.emailSenders.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/messaging/email/senders/{senderId}",
+          "auth": "dual-token",
+          "summary": "messaging.emailSenders.delete"
+        }
+      ]
+    },
+    {
+      "name": "messaging.emailSendRecords",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "emailSendRecords.list",
+          "callPath": "messaging.emailSendRecords.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/email/send_records",
+          "auth": "dual-token",
+          "summary": "messaging.emailSendRecords.list"
+        },
+        {
+          "operationId": "emailSendRecords.retrieve",
+          "callPath": "messaging.emailSendRecords.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/email/send_records/{recordId}",
+          "auth": "dual-token",
+          "summary": "messaging.emailSendRecords.retrieve"
+        },
+        {
+          "operationId": "emailSendRecords.create",
+          "callPath": "messaging.emailSendRecords.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/messaging/email/send_records/{recordId}/resend",
+          "auth": "dual-token",
+          "summary": "messaging.emailSendRecords.redispatch"
+        }
+      ]
+    },
+    {
+      "name": "messaging.emailSendRules",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "emailSendRules.list",
+          "callPath": "messaging.emailSendRules.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/email/send_rules",
+          "auth": "dual-token",
+          "summary": "messaging.emailSendRules.list"
+        },
+        {
+          "operationId": "emailSendRules.update",
+          "callPath": "messaging.emailSendRules.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/messaging/email/send_rules/{scenario}",
+          "auth": "dual-token",
+          "summary": "messaging.emailSendRules.update"
+        }
+      ]
+    },
+    {
+      "name": "messaging.notifications",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "notifications.list",
+          "callPath": "messaging.notifications.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/notifications",
+          "auth": "dual-token",
+          "summary": "messaging.notifications.list"
+        },
+        {
+          "operationId": "notifications.create",
+          "callPath": "messaging.notifications.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/messaging/notifications",
+          "auth": "dual-token",
+          "summary": "messaging.notifications.create"
+        }
+      ]
+    },
+    {
+      "name": "messaging.outboundMessages",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "outboundMessages.list",
+          "callPath": "messaging.outboundMessages.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/outbound_messages",
+          "auth": "dual-token",
+          "summary": "messaging.outboundMessages.list"
+        },
+        {
+          "operationId": "outboundMessages.create",
+          "callPath": "messaging.outboundMessages.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/messaging/outbound_messages",
+          "auth": "dual-token",
+          "summary": "messaging.outboundMessages.send"
+        }
+      ]
+    },
+    {
+      "name": "messaging.pushMessages",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "pushMessages.list",
+          "callPath": "messaging.pushMessages.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/push_messages",
+          "auth": "dual-token",
+          "summary": "messaging.pushMessages.list"
+        },
+        {
+          "operationId": "pushMessages.create",
+          "callPath": "messaging.pushMessages.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/messaging/push_messages",
+          "auth": "dual-token",
+          "summary": "messaging.pushMessages.send"
+        }
+      ]
+    },
+    {
+      "name": "messaging.smsAccounts",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "smsAccounts.list",
+          "callPath": "messaging.smsAccounts.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/sms/accounts",
+          "auth": "dual-token",
+          "summary": "messaging.smsAccounts.list"
+        },
+        {
+          "operationId": "smsAccounts.create",
+          "callPath": "messaging.smsAccounts.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/messaging/sms/accounts",
+          "auth": "dual-token",
+          "summary": "messaging.smsAccounts.create"
+        },
+        {
+          "operationId": "smsAccounts.retrieve",
+          "callPath": "messaging.smsAccounts.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/sms/accounts/{accountId}",
+          "auth": "dual-token",
+          "summary": "messaging.smsAccounts.retrieve"
+        },
+        {
+          "operationId": "smsAccounts.update",
+          "callPath": "messaging.smsAccounts.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/messaging/sms/accounts/{accountId}",
+          "auth": "dual-token",
+          "summary": "messaging.smsAccounts.update"
+        },
+        {
+          "operationId": "smsAccounts.delete",
+          "callPath": "messaging.smsAccounts.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/messaging/sms/accounts/{accountId}",
+          "auth": "dual-token",
+          "summary": "messaging.smsAccounts.delete"
+        }
+      ]
+    },
+    {
+      "name": "messaging.smsProviders",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "smsProviders.initialize",
+          "callPath": "messaging.smsProviders.initialize",
+          "action": "initialize",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/messaging/sms/providers/{provider}/initialize",
+          "auth": "dual-token",
+          "summary": "messaging.smsProviders.initialize"
+        }
+      ]
+    },
+    {
+      "name": "messaging.smsSendRecords",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "smsSendRecords.list",
+          "callPath": "messaging.smsSendRecords.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/sms/send_records",
+          "auth": "dual-token",
+          "summary": "messaging.smsSendRecords.list"
+        },
+        {
+          "operationId": "smsSendRecords.retrieve",
+          "callPath": "messaging.smsSendRecords.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/sms/send_records/{recordId}",
+          "auth": "dual-token",
+          "summary": "messaging.smsSendRecords.retrieve"
+        },
+        {
+          "operationId": "smsSendRecords.create",
+          "callPath": "messaging.smsSendRecords.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/messaging/sms/send_records/{recordId}/resend",
+          "auth": "dual-token",
+          "summary": "messaging.smsSendRecords.redispatch"
+        }
+      ]
+    },
+    {
+      "name": "messaging.smsSendRules",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "smsSendRules.list",
+          "callPath": "messaging.smsSendRules.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/sms/send_rules",
+          "auth": "dual-token",
+          "summary": "messaging.smsSendRules.list"
+        },
+        {
+          "operationId": "smsSendRules.update",
+          "callPath": "messaging.smsSendRules.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/messaging/sms/send_rules/{scenario}",
+          "auth": "dual-token",
+          "summary": "messaging.smsSendRules.update"
+        }
+      ]
+    },
+    {
+      "name": "messaging.smsSignatures",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "smsSignatures.list",
+          "callPath": "messaging.smsSignatures.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/sms/signatures",
+          "auth": "dual-token",
+          "summary": "messaging.smsSignatures.list"
+        },
+        {
+          "operationId": "smsSignatures.create",
+          "callPath": "messaging.smsSignatures.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/messaging/sms/signatures",
+          "auth": "dual-token",
+          "summary": "messaging.smsSignatures.create"
+        },
+        {
+          "operationId": "smsSignatures.retrieve",
+          "callPath": "messaging.smsSignatures.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/sms/signatures/{signatureId}",
+          "auth": "dual-token",
+          "summary": "messaging.smsSignatures.retrieve"
+        },
+        {
+          "operationId": "smsSignatures.update",
+          "callPath": "messaging.smsSignatures.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/messaging/sms/signatures/{signatureId}",
+          "auth": "dual-token",
+          "summary": "messaging.smsSignatures.update"
+        },
+        {
+          "operationId": "smsSignatures.delete",
+          "callPath": "messaging.smsSignatures.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/messaging/sms/signatures/{signatureId}",
+          "auth": "dual-token",
+          "summary": "messaging.smsSignatures.delete"
+        }
+      ]
+    },
+    {
+      "name": "messaging.templateProviders",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "templateProviders.list",
+          "callPath": "messaging.templateProviders.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/templates/{templateId}/providers",
+          "auth": "dual-token",
+          "summary": "messaging.templateProviders.list"
+        },
+        {
+          "operationId": "templateProviders.sync",
+          "callPath": "messaging.templateProviders.sync",
+          "action": "sync",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/messaging/templates/{templateId}/providers/sync",
+          "auth": "dual-token",
+          "summary": "messaging.templateProviders.sync"
+        },
+        {
+          "operationId": "templateProviders.update",
+          "callPath": "messaging.templateProviders.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/messaging/templates/{templateId}/providers/{provider}",
+          "auth": "dual-token",
+          "summary": "messaging.templateProviders.update"
+        }
+      ]
+    },
+    {
+      "name": "messaging.templates",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "templates.list",
+          "callPath": "messaging.templates.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/templates",
+          "auth": "dual-token",
+          "summary": "messaging.templates.list"
+        },
+        {
+          "operationId": "templates.create",
+          "callPath": "messaging.templates.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/messaging/templates",
+          "auth": "dual-token",
+          "summary": "messaging.templates.create"
+        },
+        {
+          "operationId": "templates.retrieve",
+          "callPath": "messaging.templates.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/templates/{templateId}",
+          "auth": "dual-token",
+          "summary": "messaging.templates.retrieve"
+        },
+        {
+          "operationId": "templates.update",
+          "callPath": "messaging.templates.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/messaging/templates/{templateId}",
+          "auth": "dual-token",
+          "summary": "messaging.templates.update"
+        },
+        {
+          "operationId": "templates.delete",
+          "callPath": "messaging.templates.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/messaging/templates/{templateId}",
+          "auth": "dual-token",
+          "summary": "messaging.templates.delete"
+        }
+      ]
+    },
+    {
+      "name": "messaging.verificationPolicies",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "verificationPolicies.list",
+          "callPath": "messaging.verificationPolicies.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/verification_policies",
+          "auth": "dual-token",
+          "summary": "messaging.verificationPolicies.list"
+        },
+        {
+          "operationId": "verificationPolicies.update",
+          "callPath": "messaging.verificationPolicies.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/messaging/verification_policies/{policyId}",
+          "auth": "dual-token",
+          "summary": "messaging.verificationPolicies.update"
+        }
+      ]
+    }
+  ],
+  "dependencies": [],
+  "docs": {
+    "readme": "README.md",
+    "agents": "AGENTS.md",
+    "capabilities": "sdk-capabilities.json",
+    "skill": "skills/messaging-backend-sdk-integration/SKILL.md",
+    "repoIndex": "sdks/README.md",
+    "generatedReadmes": [
+      "sdkwork-messaging-backend-sdk-typescript/generated/server-openapi/README.md"
+    ]
+  },
+  "regenerate": {
+    "generate": null,
+    "syncDocs": "node ../sdkwork-specs/tools/sync-sdk-docs.mjs --repo .",
+    "checkDocs": "node ../sdkwork-specs/tools/check-sdk-docs-standard.mjs --repo .",
+    "verify": []
+  },
+  "constraints": [
+    "no-raw-http-for-missing-methods",
+    "no-generated-output-edits",
+    "no-local-dto-forks",
+    "no-manual-auth-headers",
+    "no-tenant-selector-parameters",
+    "no-client-generated-trace-id",
+    "no-dependency-api-regeneration",
+    "no-backend-sdk-outside-backend-admin",
+    "no-hardcoded-credentials"
+  ]
+}
