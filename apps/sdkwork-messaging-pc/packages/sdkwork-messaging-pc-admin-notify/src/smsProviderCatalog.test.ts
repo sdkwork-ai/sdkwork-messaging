@@ -1,6 +1,8 @@
+// @vitest-environment node
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { MESSAGING_SMS_ENDPOINTS } from "./generated/messagingProviderEndpoints";
 
 import {
   SMS_PROVIDER_CATALOG,
@@ -41,13 +43,13 @@ const WIRE_PROVIDERS = [
 
 /** Documented non-secret endpoint each provider must initialize with. */
 const EXPECTED_ENDPOINTS: Record<(typeof WIRE_PROVIDERS)[number], string | null> = {
-  aliyun: "https://dysmsapi.aliyuncs.com",
-  tencent: "https://sms.tencentcloudapi.com",
-  huawei: "https://smsapi.cn-north-4.myhuaweicloud.com",
-  yuntongxun: "https://app.cloopen.com:8883",
-  submail: "https://api-v4.mysubmail.com",
-  chuanglan: "https://smssh1.253.com",
-  twilio: "https://api.twilio.com",
+  aliyun: MESSAGING_SMS_ENDPOINTS.aliyun,
+  tencent: MESSAGING_SMS_ENDPOINTS.tencent,
+  huawei: MESSAGING_SMS_ENDPOINTS.huawei,
+  yuntongxun: MESSAGING_SMS_ENDPOINTS.yuntongxun,
+  submail: MESSAGING_SMS_ENDPOINTS.submail,
+  chuanglan: MESSAGING_SMS_ENDPOINTS.chuanglan,
+  twilio: MESSAGING_SMS_ENDPOINTS.twilio,
   // The generic gateway has no fixed host; the operator supplies it.
   generic_http: null,
 };
@@ -263,7 +265,7 @@ describe("SMS channel initialization seed", () => {
 
     const account = readSeedAccounts().find((row) => row.provider === "tencent");
     expect(account?.enabled).toBe("TRUE");
-    expect(account?.config.endpoint).toBe("https://sms.tencentcloudapi.com");
+    expect(account?.config.endpoint).toBe(MESSAGING_SMS_ENDPOINTS.tencent);
     expect(account?.config.region).toBe("ap-guangzhou");
 
     const signature = readSeedSignatures().find(

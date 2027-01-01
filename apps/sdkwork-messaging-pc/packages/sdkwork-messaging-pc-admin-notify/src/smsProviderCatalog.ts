@@ -17,6 +17,7 @@
  */
 
 import type { MessagingEmailSendScenario, MessagingSmsProvider } from "./notifyAdminService";
+import { MESSAGING_SMS_ENDPOINTS } from "./generated/messagingProviderEndpoints";
 
 export interface SmsProviderFieldSpec {
   /** Config JSON key this field populates. */
@@ -64,7 +65,7 @@ export const SMS_PROVIDER_CATALOG: readonly SmsProviderCatalogEntry[] = [
       {
         key: "endpoint",
         labelKey: "admin.notify.sms.fields.endpoint",
-        preset: "https://sms.tencentcloudapi.com",
+        preset: MESSAGING_SMS_ENDPOINTS.tencent,
       },
     ],
     secretLabelKey: "admin.notify.sms.secretLabel.secretKey",
@@ -81,7 +82,7 @@ export const SMS_PROVIDER_CATALOG: readonly SmsProviderCatalogEntry[] = [
       {
         key: "endpoint",
         labelKey: "admin.notify.sms.fields.endpoint",
-        preset: "https://dysmsapi.aliyuncs.com",
+        preset: MESSAGING_SMS_ENDPOINTS.aliyun,
       },
     ],
     secretLabelKey: "admin.notify.sms.secretLabel.accessKeySecret",
@@ -98,7 +99,7 @@ export const SMS_PROVIDER_CATALOG: readonly SmsProviderCatalogEntry[] = [
       {
         key: "endpoint",
         labelKey: "admin.notify.sms.fields.endpoint",
-        preset: "https://smsapi.cn-north-4.myhuaweicloud.com",
+        preset: MESSAGING_SMS_ENDPOINTS.huawei,
       },
     ],
     secretLabelKey: "admin.notify.sms.secretLabel.appSecret",
@@ -119,7 +120,7 @@ export const SMS_PROVIDER_CATALOG: readonly SmsProviderCatalogEntry[] = [
       {
         key: "endpoint",
         labelKey: "admin.notify.sms.fields.endpoint",
-        preset: "https://app.cloopen.com:8883",
+        preset: MESSAGING_SMS_ENDPOINTS.yuntongxun,
       },
     ],
     secretLabelKey: "admin.notify.sms.secretLabel.authToken",
@@ -135,7 +136,7 @@ export const SMS_PROVIDER_CATALOG: readonly SmsProviderCatalogEntry[] = [
       {
         key: "endpoint",
         labelKey: "admin.notify.sms.fields.endpoint",
-        preset: "https://api-v4.mysubmail.com",
+        preset: MESSAGING_SMS_ENDPOINTS.submail,
       },
     ],
     secretLabelKey: "admin.notify.sms.secretLabel.appKey",
@@ -151,7 +152,7 @@ export const SMS_PROVIDER_CATALOG: readonly SmsProviderCatalogEntry[] = [
       {
         key: "endpoint",
         labelKey: "admin.notify.sms.fields.endpoint",
-        preset: "https://smssh1.253.com",
+        preset: MESSAGING_SMS_ENDPOINTS.chuanglan,
       },
     ],
     secretLabelKey: "admin.notify.sms.secretLabel.password",
@@ -167,7 +168,7 @@ export const SMS_PROVIDER_CATALOG: readonly SmsProviderCatalogEntry[] = [
       {
         key: "apiBaseUrl",
         labelKey: "admin.notify.sms.fields.apiBaseUrl",
-        preset: "https://api.twilio.com",
+        preset: MESSAGING_SMS_ENDPOINTS.twilio,
       },
     ],
     secretLabelKey: "admin.notify.sms.secretLabel.authToken",

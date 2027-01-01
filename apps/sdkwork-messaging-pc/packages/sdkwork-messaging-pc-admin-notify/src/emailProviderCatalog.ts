@@ -23,6 +23,7 @@ import type {
   EmailSendTransport,
 } from "./emailAccountConfig";
 import type { MessagingEmailProvider, MessagingEmailSendScenario } from "./notifyAdminService";
+import { MESSAGING_EMAIL_API_BASE_URLS } from "./generated/messagingProviderEndpoints";
 
 export interface EmailProviderReceivePreset {
   /** Preferred inbound protocol shipped by the provider. */
@@ -392,7 +393,7 @@ export const EMAIL_PROVIDER_CATALOG: readonly EmailProviderCatalogEntry[] = [
     setupHintKey: "admin.notify.emailProviders.sendgrid.setupHint",
     consoleUrl: "https://app.sendgrid.com/settings/api_keys",
     send: null,
-    apiBaseUrl: "https://api.sendgrid.com",
+    apiBaseUrl: MESSAGING_EMAIL_API_BASE_URLS.sendgrid,
   },
   {
     provider: "mailgun",
@@ -403,7 +404,7 @@ export const EMAIL_PROVIDER_CATALOG: readonly EmailProviderCatalogEntry[] = [
     setupHintKey: "admin.notify.emailProviders.mailgun.setupHint",
     consoleUrl: "https://app.mailgun.com/app/account/security/api_keys",
     send: null,
-    apiBaseUrl: "https://api.mailgun.net",
+    apiBaseUrl: MESSAGING_EMAIL_API_BASE_URLS.mailgun,
     region: "us",
   },
   {
@@ -415,7 +416,7 @@ export const EMAIL_PROVIDER_CATALOG: readonly EmailProviderCatalogEntry[] = [
     setupHintKey: "admin.notify.emailProviders.postmark.setupHint",
     consoleUrl: "https://account.postmarkapp.com/servers",
     send: null,
-    apiBaseUrl: "https://api.postmarkapp.com",
+    apiBaseUrl: MESSAGING_EMAIL_API_BASE_URLS.postmark,
   },
   {
     provider: "resend",
@@ -426,7 +427,7 @@ export const EMAIL_PROVIDER_CATALOG: readonly EmailProviderCatalogEntry[] = [
     setupHintKey: "admin.notify.emailProviders.resend.setupHint",
     consoleUrl: "https://resend.com/api-keys",
     send: null,
-    apiBaseUrl: "https://api.resend.com",
+    apiBaseUrl: MESSAGING_EMAIL_API_BASE_URLS.resend,
   },
   {
     provider: "smtp",
