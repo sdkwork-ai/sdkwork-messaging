@@ -5,6 +5,11 @@ use std::sync::Arc;
 
 use chrono::{Duration, NaiveDate, Utc};
 use sdkwork_messaging_delivery_service::EncodedMessagingSecret;
+use sdkwork_open_aliyun::{AliyunCredentials, AliyunSmsClient};
+use sdkwork_open_core::HttpTransport;
+use sdkwork_open_core::transport::ReqwestTransport;
+use sdkwork_open_messaging::{SmsMessage, SmsSender as _};
+use sdkwork_open_tencentcloud::{TencentCloudCredentials, TencentSmsClient};
 use sdkwork_utils_rust::{sha256_hash, uuid};
 use sqlx::{PgPool, Row};
 
@@ -5329,34 +5334,20 @@ impl PostgresMessagingAdminStore {
             ));
         };
         let code = sdkwork_iam_web_adapter::extract_verification_code_from_body(resolved_body);
-        let template_param = match code.as_deref() {
-            Some(code) => serde_json::json!({ "code": code }).to_string(),
-            None => serde_json::json!({ "content": resolved_body }).to_string(),
+        let template_params = if let Some(code) = code {
+            std::collections::BTreeMap::from([("code".to_string(), code)])
+        } else {
+            std::collections::BTreeMap::from([("content".to_string(), resolved_body.to_string())])
         };
-        let region_id = account
-            .config_str(&["region", "regionId", "region_id"])
-            .unwrap_or_else(|| "cn-hangzhou".to_owned());
-        let endpoint = account
-            .config_str(&["endpoint", "url"])
-            .unwrap_or_else(|| "https://dysmsapi.aliyuncs.com".to_owned());
-        let phone_number = command.target.trim().trim_start_matches('+').to_owned();
-        let timestamp = Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
-        let params = sdkwork_iam_web_adapter::aliyun_sms_signed_params(
-            &access_key_id,
-            &access_key_secret,
-            &region_id,
-            &phone_number,
-            &sign_name,
-            &provider_template_id,
-            &template_param,
-            &uuid(),
-            &timestamp,
-        );
-        let client = match reqwest::Client::builder()
-            .timeout(std::time::Duration::from_secs(5))
-            .build()
-        {
-            Ok(client) => client,
+        let message = SmsMessage {
+            phone_numbers: vec![command.target.trim().trim_start_matches('+').to_owned()],
+            template_code: Some(provider_template_id),
+            template_params,
+            sign_name: Some(sign_name),
+            content: None,
+        };
+        let transport = match sms_transport() {
+            Ok(transport) => transport,
             Err(error) => {
                 return Some(failed(
                     "provider_request_failed",
@@ -5364,45 +5355,25 @@ impl PostgresMessagingAdminStore {
                 ));
             }
         };
-        match client.post(&endpoint).form(&params).send().await {
-            Ok(response) => {
-                let http_status = response.status();
-                let body: serde_json::Value = response.json().await.unwrap_or_default();
-                let provider_code = body
-                    .get("Code")
-                    .and_then(serde_json::Value::as_str)
-                    .unwrap_or_default();
-                if http_status.is_success() && provider_code == "OK" {
-                    Some(GenericHttpDispatchOutcome {
-                        provider: provider.clone(),
-                        status: "sent",
-                        provider_message_id: body
-                            .get("BizId")
-                            .and_then(serde_json::Value::as_str)
-                            .map(str::to_owned),
-                        error_code: None,
-                        error_message: None,
-                    })
-                } else {
-                    let message = body
-                        .get("Message")
-                        .and_then(serde_json::Value::as_str)
-                        .unwrap_or("no provider message");
-                    let error_code = if provider_code.is_empty() {
-                        format!("provider_http_{}", http_status.as_u16())
-                    } else {
-                        provider_code.to_owned()
-                    };
-                    Some(failed(
-                        &error_code,
-                        format!("aliyun SMS provider responded {http_status}: {message}"),
-                    ))
-                }
+        let mut client = AliyunSmsClient::new(
+            AliyunCredentials::new(access_key_id, access_key_secret),
+            transport,
+        );
+        if let Some(endpoint) = account.config_str(&["endpoint", "url"]) {
+            client = client.with_endpoint(endpoint);
+        }
+        match client.send_sms(&message).await {
+            Ok(result) => Some(GenericHttpDispatchOutcome {
+                provider,
+                status: "sent",
+                provider_message_id: result.message_id,
+                error_code: None,
+                error_message: None,
+            }),
+            Err(error) => {
+                let (code, message) = sms_error_parts(error, "aliyun");
+                Some(failed(&code, message))
             }
-            Err(error) => Some(failed(
-                "provider_request_failed",
-                format!("aliyun SMS provider request to {endpoint} failed: {error}"),
-            )),
         }
     }
 
@@ -5458,52 +5429,21 @@ impl PostgresMessagingAdminStore {
             ));
         };
         let code = sdkwork_iam_web_adapter::extract_verification_code_from_body(resolved_body);
-        let template_params: Vec<String> = match code {
-            Some(code) => vec![code],
-            None => vec![resolved_body.to_owned()],
+        let normalized_param = match code {
+            Some(code) => code,
+            None => resolved_body.to_owned(),
         };
-        let region = account
-            .config_str(&["region", "regionId", "region_id"])
-            .unwrap_or_else(|| "ap-guangzhou".to_owned());
-        let endpoint = account
-            .config_str(&["endpoint", "url"])
-            .unwrap_or_else(|| "https://sms.tencentcloudapi.com".to_owned());
-        let host = endpoint
-            .trim_start_matches("https://")
-            .trim_start_matches("http://")
-            .split('/')
-            .next()
-            .unwrap_or("sms.tencentcloudapi.com")
-            .to_owned();
-        let target = command.target.trim();
-        let phone_number = if let Some(rest) = target.strip_prefix('+') {
-            format!("+{rest}")
-        } else if target.len() == 11 && target.bytes().all(|byte| byte.is_ascii_digit()) {
-            format!("+86{target}")
-        } else {
-            target.to_owned()
+        let template_params =
+            std::collections::BTreeMap::from([("code".to_string(), normalized_param)]);
+        let message = SmsMessage {
+            phone_numbers: vec![command.target.trim().to_owned()],
+            template_code: Some(provider_template_id),
+            template_params,
+            sign_name: Some(sign_name),
+            content: None,
         };
-        let payload = serde_json::json!({
-            "PhoneNumberSet": [phone_number],
-            "SdkAppId": app_id,
-            "SignName": sign_name,
-            "TemplateId": provider_template_id,
-            "TemplateParamSet": template_params,
-        })
-        .to_string();
-        let headers = sdkwork_iam_web_adapter::tencent_sms_headers(
-            &secret_id,
-            &secret_key,
-            &region,
-            &host,
-            &payload,
-            Utc::now().timestamp(),
-        );
-        let client = match reqwest::Client::builder()
-            .timeout(std::time::Duration::from_secs(5))
-            .build()
-        {
-            Ok(client) => client,
+        let transport = match sms_transport() {
+            Ok(transport) => transport,
             Err(error) => {
                 return Some(failed(
                     "provider_request_failed",
@@ -5511,69 +5451,30 @@ impl PostgresMessagingAdminStore {
                 ));
             }
         };
-        let mut request = client.post(&endpoint).body(payload);
-        for (name, value) in headers {
-            request = request.header(name, value);
-        }
-        match request.send().await {
-            Ok(response) => {
-                let http_status = response.status();
-                let body: serde_json::Value = response.json().await.unwrap_or_default();
-                let inner = body.get("Response").cloned().unwrap_or_default();
-                let first_status = inner
-                    .get("SendStatus")
-                    .and_then(serde_json::Value::as_array)
-                    .and_then(|items| items.first())
-                    .cloned()
-                    .unwrap_or_default();
-                let code_value = first_status
-                    .get("Code")
-                    .and_then(serde_json::Value::as_str)
-                    .unwrap_or_default();
-                if http_status.is_success() && code_value == "Ok" {
-                    Some(GenericHttpDispatchOutcome {
-                        provider: provider.clone(),
-                        status: "sent",
-                        provider_message_id: first_status
-                            .get("SerialNo")
-                            .and_then(serde_json::Value::as_str)
-                            .map(str::to_owned),
-                        error_code: None,
-                        error_message: None,
-                    })
-                } else {
-                    let (error_code, error_message) = match inner.get("Error") {
-                        Some(error) => (
-                            error
-                                .get("Code")
-                                .and_then(serde_json::Value::as_str)
-                                .filter(|value| !value.is_empty())
-                                .map(str::to_owned),
-                            error
-                                .get("Message")
-                                .and_then(serde_json::Value::as_str)
-                                .unwrap_or("no provider message")
-                                .to_owned(),
-                        ),
-                        None => (
-                            None,
-                            first_status
-                                .get("Message")
-                                .and_then(serde_json::Value::as_str)
-                                .unwrap_or("no provider message")
-                                .to_owned(),
-                        ),
-                    };
-                    Some(failed(
-                        error_code.as_deref().unwrap_or("provider_error"),
-                        format!("tencent SMS provider responded {http_status}: {error_message}"),
-                    ))
-                }
+        let region = account
+            .config_str(&["region", "regionId", "region_id"])
+            .unwrap_or_else(|| "ap-guangzhou".to_owned());
+        let endpoint = account
+            .config_str(&["endpoint", "url"])
+            .unwrap_or_else(|| sdkwork_open_tencentcloud::TENCENT_SMS_ENDPOINT.to_owned());
+        let client = TencentSmsClient::new(
+            TencentCloudCredentials::new(secret_id, secret_key),
+            app_id,
+            transport,
+        )
+        .with_endpoint(endpoint.clone(), region);
+        match client.send_sms(&message).await {
+            Ok(result) => Some(GenericHttpDispatchOutcome {
+                provider,
+                status: "sent",
+                provider_message_id: result.message_id,
+                error_code: None,
+                error_message: None,
+            }),
+            Err(error) => {
+                let (code, message) = sms_error_parts(error, "tencent");
+                Some(failed(&code, message))
             }
-            Err(error) => Some(failed(
-                "provider_request_failed",
-                format!("tencent SMS provider request to {endpoint} failed: {error}"),
-            )),
         }
     }
 
@@ -5616,6 +5517,34 @@ impl PostgresMessagingAdminStore {
             row.get("template_code"),
             row.get("name"),
         ))
+    }
+}
+
+fn sms_transport() -> Result<Arc<dyn HttpTransport>, String> {
+    let transport = ReqwestTransport::new(std::time::Duration::from_secs(5))
+        .map_err(|error| error.to_string())?;
+    Ok(Arc::new(transport))
+}
+
+fn sms_error_parts(error: sdkwork_open_core::Error, provider: &str) -> (String, String) {
+    match error {
+        sdkwork_open_core::Error::Provider {
+            code,
+            message,
+            status,
+        } => {
+            let suffix = status
+                .map(|status| format!(" (status {status})"))
+                .unwrap_or_default();
+            (
+                code,
+                format!("{provider} SMS provider error: {message}{suffix}"),
+            )
+        }
+        other => (
+            "provider_error".to_string(),
+            format!("{provider} SMS provider error: {other}"),
+        ),
     }
 }
 

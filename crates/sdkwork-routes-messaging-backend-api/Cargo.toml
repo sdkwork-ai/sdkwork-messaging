@@ -14,6 +14,10 @@ name = "sdkwork_routes_messaging_backend_api"
 path = "src/lib.rs"
 
 [dependencies]
+sdkwork-open-core = { path = "../../../sdkwork-open-libs/crates/sdkwork-open-core" }
+sdkwork-open-messaging = { path = "../../../sdkwork-open-libs/crates/sdkwork-open-messaging" }
+sdkwork-open-aliyun = { path = "../../../sdkwork-open-libs/crates/sdkwork-open-aliyun" }
+sdkwork-open-tencentcloud = { path = "../../../sdkwork-open-libs/crates/sdkwork-open-tencentcloud" }
 axum.workspace = true
 serde.workspace = true
 serde_json.workspace = true

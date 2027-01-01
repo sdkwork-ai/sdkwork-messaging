@@ -47,7 +47,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "enterprise_mail",
         name: "Enterprise Mail",
-        config_json: r#"{"transport":"smtp","host":"smtp.exmail.qq.com","port":"465","encryption":"ssl","receiveProtocol":"imap","imapHost":"imap.exmail.qq.com","imapPort":"993","imapEncryption":"ssl","pop3Host":"pop.exmail.qq.com","pop3Port":"995","pop3Encryption":"ssl"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_ENTERPRISE_MAIL,
         enabled: true,
         receive_enabled: true,
         from_address: "no-reply@birdcoder.com",
@@ -59,7 +59,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "tencent_exmail",
         name: "Tencent Exmail",
-        config_json: r#"{"transport":"smtp","host":"smtp.exmail.qq.com","port":"465","encryption":"ssl","receiveProtocol":"imap","imapHost":"imap.exmail.qq.com","imapPort":"993","imapEncryption":"ssl","pop3Host":"pop.exmail.qq.com","pop3Port":"995","pop3Encryption":"ssl"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_TENCENT_EXMAIL,
         enabled: false,
         receive_enabled: false,
         from_address: "no-reply@birdcoder.com",
@@ -68,7 +68,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "aliyun_mail",
         name: "Alibaba Mail",
-        config_json: r#"{"transport":"smtp","host":"smtp.qiye.aliyun.com","port":"465","encryption":"ssl","receiveProtocol":"imap","imapHost":"imap.qiye.aliyun.com","imapPort":"993","imapEncryption":"ssl","pop3Host":"pop3.qiye.aliyun.com","pop3Port":"995","pop3Encryption":"ssl"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_ALIYUN_MAIL,
         enabled: false,
         receive_enabled: false,
         from_address: "no-reply@birdcoder.com",
@@ -77,7 +77,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "netease_qiye",
         name: "NetEase Enterprise Mail",
-        config_json: r#"{"transport":"smtp","host":"smtp.qiye.163.com","port":"465","encryption":"ssl","receiveProtocol":"imap","imapHost":"imap.qiye.163.com","imapPort":"993","imapEncryption":"ssl","pop3Host":"pop.qiye.163.com","pop3Port":"995","pop3Encryption":"ssl"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_NETEASE_QIYE,
         enabled: false,
         receive_enabled: false,
         from_address: "no-reply@birdcoder.com",
@@ -86,7 +86,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "mail_263",
         name: "263 Enterprise Mail",
-        config_json: r#"{"transport":"smtp","host":"smtp.263.net","port":"465","encryption":"ssl","receiveProtocol":"imap","imapHost":"imap.263.net","imapPort":"993","imapEncryption":"ssl","pop3Host":"pop.263.net","pop3Port":"995","pop3Encryption":"ssl"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_MAIL_263,
         enabled: false,
         receive_enabled: false,
         from_address: "no-reply@birdcoder.com",
@@ -95,7 +95,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "coremail",
         name: "Coremail",
-        config_json: r#"{"transport":"smtp","host":"smtp.coremail.cn","port":"465","encryption":"ssl","receiveProtocol":"imap","imapHost":"imap.coremail.cn","imapPort":"993","imapEncryption":"ssl","pop3Host":"pop.coremail.cn","pop3Port":"995","pop3Encryption":"ssl"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_COREMAIL,
         enabled: false,
         receive_enabled: false,
         from_address: "no-reply@birdcoder.com",
@@ -104,7 +104,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "lark_mail",
         name: "Lark Mail",
-        config_json: r#"{"transport":"smtp","host":"smtp.larksuite.com","port":"465","encryption":"ssl","receiveProtocol":"imap","imapHost":"imap.larksuite.com","imapPort":"993","imapEncryption":"ssl"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_LARK_MAIL,
         enabled: false,
         receive_enabled: false,
         from_address: "no-reply@birdcoder.com",
@@ -113,7 +113,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "exchange_online",
         name: "Exchange Online",
-        config_json: r#"{"transport":"smtp","host":"smtp.office365.com","port":"587","encryption":"starttls","receiveProtocol":"imap","imapHost":"outlook.office365.com","imapPort":"993","imapEncryption":"ssl","pop3Host":"outlook.office365.com","pop3Port":"995","pop3Encryption":"ssl"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_EXCHANGE_ONLINE,
         enabled: false,
         receive_enabled: false,
         from_address: "no-reply@birdcoder.com",
@@ -122,7 +122,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "sohu_mail",
         name: "Sohu Enterprise Mail",
-        config_json: r#"{"transport":"smtp","host":"smtp.sohu.com","port":"465","encryption":"ssl","receiveProtocol":"imap","imapHost":"imap.sohu.com","imapPort":"993","imapEncryption":"ssl","pop3Host":"pop.sohu.com","pop3Port":"995","pop3Encryption":"ssl"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_SOHU_MAIL,
         enabled: false,
         receive_enabled: false,
         from_address: "no-reply@birdcoder.com",
@@ -131,7 +131,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "huawei_mail",
         name: "Huawei Cloud Mail",
-        config_json: r#"{"transport":"smtp","host":"smtp.sparkspace.huaweicloud.com","port":"465","encryption":"ssl","receiveProtocol":"imap","imapHost":"imap.sparkspace.huaweicloud.com","imapPort":"993","imapEncryption":"ssl","pop3Host":"pop3.sparkspace.huaweicloud.com","pop3Port":"995","pop3Encryption":"ssl"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_HUAWEI_MAIL,
         enabled: false,
         receive_enabled: false,
         from_address: "no-reply@birdcoder.com",
@@ -140,7 +140,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "sina_mail",
         name: "Sina Enterprise Mail",
-        config_json: r#"{"transport":"smtp","host":"smtp.sina.net","port":"465","encryption":"ssl","receiveProtocol":"imap","imapHost":"imap.sina.net","imapPort":"993","imapEncryption":"ssl","pop3Host":"pop3.sina.net","pop3Port":"995","pop3Encryption":"ssl"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_SINA_MAIL,
         enabled: false,
         receive_enabled: false,
         from_address: "no-reply@birdcoder.com",
@@ -149,7 +149,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "exchange_cn",
         name: "Exchange Online (21Vianet)",
-        config_json: r#"{"transport":"smtp","host":"smtp.partner.outlook.cn","port":"587","encryption":"starttls","receiveProtocol":"imap","imapHost":"partner.outlook.cn","imapPort":"993","imapEncryption":"ssl","pop3Host":"partner.outlook.cn","pop3Port":"995","pop3Encryption":"ssl"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_EXCHANGE_CN,
         enabled: false,
         receive_enabled: false,
         from_address: "no-reply@birdcoder.com",
@@ -158,7 +158,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "google_workspace",
         name: "Google Workspace",
-        config_json: r#"{"transport":"smtp","host":"smtp.gmail.com","port":"465","encryption":"ssl","receiveProtocol":"imap","imapHost":"imap.gmail.com","imapPort":"993","imapEncryption":"ssl","pop3Host":"pop.gmail.com","pop3Port":"995","pop3Encryption":"ssl"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_GOOGLE_WORKSPACE,
         enabled: false,
         receive_enabled: false,
         from_address: "no-reply@birdcoder.com",
@@ -167,7 +167,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "tencent_mail",
         name: "Tencent Mail",
-        config_json: r#"{"transport":"smtp","host":"smtp.qq.com","port":"465","encryption":"ssl","receiveProtocol":"imap","imapHost":"imap.qq.com","imapPort":"993","imapEncryption":"ssl","pop3Host":"pop.qq.com","pop3Port":"995","pop3Encryption":"ssl"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_TENCENT_MAIL,
         enabled: false,
         receive_enabled: false,
         from_address: "no-reply@birdcoder.com",
@@ -176,7 +176,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "mail_139",
         name: "139 Mail",
-        config_json: r#"{"transport":"smtp","host":"smtp.139.com","port":"465","encryption":"ssl","receiveProtocol":"imap","imapHost":"imap.139.com","imapPort":"993","imapEncryption":"ssl","pop3Host":"pop.139.com","pop3Port":"995","pop3Encryption":"ssl"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_MAIL_139,
         enabled: false,
         receive_enabled: false,
         from_address: "no-reply@birdcoder.com",
@@ -185,7 +185,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "gmail",
         name: "Gmail",
-        config_json: r#"{"transport":"smtp","host":"smtp.gmail.com","port":"465","encryption":"ssl","receiveProtocol":"imap","imapHost":"imap.gmail.com","imapPort":"993","imapEncryption":"ssl","pop3Host":"pop.gmail.com","pop3Port":"995","pop3Encryption":"ssl"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_GMAIL,
         enabled: false,
         receive_enabled: false,
         from_address: "no-reply@birdcoder.com",
@@ -194,7 +194,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "microsoft",
         name: "Microsoft Mail",
-        config_json: r#"{"transport":"smtp","host":"smtp.office365.com","port":"587","encryption":"starttls","receiveProtocol":"imap","imapHost":"outlook.office365.com","imapPort":"993","imapEncryption":"ssl","pop3Host":"outlook.office365.com","pop3Port":"995","pop3Encryption":"ssl"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_MICROSOFT,
         enabled: false,
         receive_enabled: false,
         from_address: "no-reply@birdcoder.com",
@@ -203,7 +203,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "aliyun",
         name: "Alibaba Cloud DirectMail",
-        config_json: r#"{"transport":"smtp","host":"smtpdm.aliyun.com","port":"465","encryption":"ssl","receiveProtocol":"none"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_ALIYUN,
         enabled: false,
         receive_enabled: false,
         from_address: "no-reply@birdcoder.com",
@@ -212,7 +212,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "tencent",
         name: "Tencent Cloud SES",
-        config_json: r#"{"transport":"smtp","host":"smtp.qcloudmail.com","port":"465","encryption":"ssl","receiveProtocol":"none"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_TENCENT,
         enabled: false,
         receive_enabled: false,
         from_address: "no-reply@birdcoder.com",
@@ -221,7 +221,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "amazon_ses",
         name: "Amazon SES",
-        config_json: r#"{"transport":"smtp","host":"email-smtp.us-east-1.amazonaws.com","port":"465","encryption":"ssl","region":"us-east-1","receiveProtocol":"none"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_AMAZON_SES,
         enabled: false,
         receive_enabled: false,
         from_address: "no-reply@birdcoder.com",
@@ -230,7 +230,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "sendgrid",
         name: "SendGrid",
-        config_json: r#"{"transport":"http_api","apiBaseUrl":"https://api.sendgrid.com","receiveProtocol":"none"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_SENDGRID,
         enabled: false,
         receive_enabled: false,
         from_address: "no-reply@birdcoder.com",
@@ -239,7 +239,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "mailgun",
         name: "Mailgun",
-        config_json: r#"{"transport":"http_api","apiBaseUrl":"https://api.mailgun.net","region":"us","receiveProtocol":"none"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_MAILGUN,
         enabled: false,
         receive_enabled: false,
         from_address: "no-reply@birdcoder.com",
@@ -248,7 +248,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "postmark",
         name: "Postmark",
-        config_json: r#"{"transport":"http_api","apiBaseUrl":"https://api.postmarkapp.com","receiveProtocol":"none"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_POSTMARK,
         enabled: false,
         receive_enabled: false,
         from_address: "no-reply@birdcoder.com",
@@ -257,7 +257,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "resend",
         name: "Resend",
-        config_json: r#"{"transport":"http_api","apiBaseUrl":"https://api.resend.com","receiveProtocol":"none"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_RESEND,
         enabled: false,
         receive_enabled: false,
         from_address: "no-reply@birdcoder.com",
@@ -266,7 +266,7 @@ pub const EMAIL_PROVIDER_DEFAULTS: [EmailProviderDefault; 25] = [
     EmailProviderDefault {
         provider: "smtp",
         name: "Generic SMTP",
-        config_json: r#"{"transport":"smtp","host":"","port":"465","encryption":"ssl","receiveProtocol":"none"}"#,
+        config_json: sdkwork_open_messaging::providers::EMAIL_CONFIG_SMTP,
         enabled: false,
         receive_enabled: false,
         from_address: "no-reply@birdcoder.com",
@@ -291,56 +291,56 @@ pub const SMS_PROVIDER_DEFAULTS: [SmsProviderDefault; 8] = [
     SmsProviderDefault {
         provider: "tencent",
         name: "Tencent Cloud SMS",
-        config_json: r#"{"region":"ap-guangzhou","endpoint":"https://sms.tencentcloudapi.com"}"#,
+        config_json: sdkwork_open_messaging::providers::SMS_CONFIG_TENCENT,
         enabled: true,
         sign_name: "BirdCoder",
     },
     SmsProviderDefault {
         provider: "aliyun",
         name: "Alibaba Cloud SMS",
-        config_json: r#"{"region":"cn-hangzhou","endpoint":"https://dysmsapi.aliyuncs.com"}"#,
+        config_json: sdkwork_open_messaging::providers::SMS_CONFIG_ALIYUN,
         enabled: false,
         sign_name: "BirdCoder",
     },
     SmsProviderDefault {
         provider: "huawei",
         name: "Huawei Cloud SMS",
-        config_json: r#"{"region":"cn-north-4","endpoint":"https://smsapi.cn-north-4.myhuaweicloud.com"}"#,
+        config_json: sdkwork_open_messaging::providers::SMS_CONFIG_HUAWEI,
         enabled: false,
         sign_name: "BirdCoder",
     },
     SmsProviderDefault {
         provider: "yuntongxun",
         name: "Ronglian Cloud",
-        config_json: r#"{"endpoint":"https://app.cloopen.com:8883"}"#,
+        config_json: sdkwork_open_messaging::providers::SMS_CONFIG_YUNTONGXUN,
         enabled: false,
         sign_name: "BirdCoder",
     },
     SmsProviderDefault {
         provider: "submail",
         name: "SUBMAIL",
-        config_json: r#"{"endpoint":"https://api-v4.mysubmail.com"}"#,
+        config_json: sdkwork_open_messaging::providers::SMS_CONFIG_SUBMAIL,
         enabled: false,
         sign_name: "BirdCoder",
     },
     SmsProviderDefault {
         provider: "chuanglan",
         name: "Chuanglan 253",
-        config_json: r#"{"endpoint":"https://smssh1.253.com"}"#,
+        config_json: sdkwork_open_messaging::providers::SMS_CONFIG_CHUANGLAN,
         enabled: false,
         sign_name: "BirdCoder",
     },
     SmsProviderDefault {
         provider: "twilio",
         name: "Twilio",
-        config_json: r#"{"apiBaseUrl":"https://api.twilio.com"}"#,
+        config_json: sdkwork_open_messaging::providers::SMS_CONFIG_TWILIO,
         enabled: false,
         sign_name: "BirdCoder",
     },
     SmsProviderDefault {
         provider: "generic_http",
         name: "Generic HTTP SMS",
-        config_json: r#"{}"#,
+        config_json: sdkwork_open_messaging::providers::SMS_CONFIG_GENERIC_HTTP,
         enabled: false,
         sign_name: "BirdCoder",
     },
@@ -399,7 +399,7 @@ mod tests {
     fn every_wire_provider_has_exactly_one_preset() {
         let email: BTreeSet<&str> = EMAIL_PROVIDER_DEFAULTS.iter().map(|p| p.provider).collect();
         assert_eq!(email.len(), EMAIL_PROVIDER_DEFAULTS.len());
-        assert_eq!(EMAIL_PROVIDER_DEFAULTS.len(), 13);
+        assert_eq!(EMAIL_PROVIDER_DEFAULTS.len(), 25);
         for provider in [
             "smtp",
             "enterprise_mail",
