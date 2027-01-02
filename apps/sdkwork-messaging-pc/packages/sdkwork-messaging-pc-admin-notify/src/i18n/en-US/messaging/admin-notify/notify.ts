@@ -656,4 +656,6 @@ export const messagingNotifyAdminMessagesEn = {
   "admin.notify.push.form.isDefault": "Default account for this provider",
   "admin.notify.push.templates.previewTitle": "Template preview",
   "admin.notify.push.templates.variablePlaceholder": "Sample value",
+  "admin.notify.push.templates.testSend": "Test send",
+  "admin.notify.push.templates.missingVariables": "Fill in sample values for: {{names}}",
 };

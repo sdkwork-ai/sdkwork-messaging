@@ -75,7 +75,7 @@ In scope:
 
 - Phase 1 (delivered): schema, domain service, repository, console/Open/App APIs, official open-libs adapters, generated SDK, governance tests, scheduled/retry dispatch worker with leased queue.
 - Phase 2: provider callback webhooks with signature verification in open-libs and async bulk file export/invoice-provider settlement integration.
-- Phase 3: topic subscription management API, segment/tag audience engine, rich media upload via Drive, and advanced console features such as template test-send tooling (the operations page with limits/usage/messages/device unregister/server API key lifecycle, application creation, provider account create/edit/secret rotation/toggle/delete, template create/edit/delete with live variable preview, and message sending is delivered).
+- Phase 3: topic subscription management API, segment/tag audience engine, rich media upload via Drive, and advanced console analytics/segment authoring (the operations page with limits/usage/messages/device unregister/server API key lifecycle, application creation, provider account create/edit/secret rotation/toggle/delete, template create/edit/delete with live variable preview and test send, and message sending is delivered).
 
 ## 8. Linked Requirements
 

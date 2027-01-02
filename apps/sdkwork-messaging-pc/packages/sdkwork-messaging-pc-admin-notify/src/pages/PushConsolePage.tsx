@@ -89,6 +89,8 @@ export function PushConsolePage({ service }: SdkworkMessagingPushConsolePageProp
   const [templateStatus, setTemplateStatus] = useState<"draft" | "active" | "disabled">("active");
   const [editingTemplate, setEditingTemplate] = useState<MessagingPushTemplate | null>(null);
   const [previewValues, setPreviewValues] = useState<Record<string, string>>({});
+  const [testTargetType, setTestTargetType] = useState("user");
+  const [testTargetValue, setTestTargetValue] = useState("");
 
   const templateVariables = useMemo(() => {
     const names = new Set<string>();
@@ -570,6 +572,56 @@ export function PushConsolePage({ service }: SdkworkMessagingPushConsolePageProp
     try {
       await admin.unregisterDevice(applicationId, environmentName, device.endpointId);
       setNotice(t("admin.notify.common.deleted"));
+      await loadEnvironmentData();
+    } catch {
+      setActionError(t("admin.notify.common.saveFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sendTemplateTest = async () => {
+    if (!applicationId || !environmentName) {
+      return;
+    }
+    if (!templateCode.trim()) {
+      setActionError(t("admin.notify.push.form.templateRequired", "Template code and name are required."));
+      return;
+    }
+    if (testTargetType !== "all" && !testTargetValue.trim()) {
+      setActionError(t("admin.notify.push.form.targetRequired", "Target value is required."));
+      return;
+    }
+    const missing = templateVariables.filter((name) => !(previewValues[name] ?? "").trim());
+    if (missing.length > 0) {
+      setActionError(
+        t("admin.notify.push.templates.missingVariables", "Fill in sample values for: {{names}}", {
+          names: missing.join(", "),
+        }),
+      );
+      return;
+    }
+    setBusy(true);
+    resetAction();
+    try {
+      const target =
+        testTargetType === "all"
+          ? { type: "all" as const }
+          : {
+              type: testTargetType as "user" | "topic" | "device",
+              value: testTargetValue.trim(),
+            };
+      await admin.sendMessage(
+        applicationId,
+        environmentName,
+        {
+          templateCode: templateCode.trim(),
+          variables: previewValues,
+          target,
+        },
+        `template-test-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+      );
+      setNotice(t("admin.notify.common.saved"));
       await loadEnvironmentData();
     } catch {
       setActionError(t("admin.notify.common.saveFailed"));
@@ -1307,6 +1359,44 @@ export function PushConsolePage({ service }: SdkworkMessagingPushConsolePageProp
                         {renderTemplatePreview(templateBody)}
                       </p>
                     ) : null}
+                  </div>
+                  <div className="mt-3 grid gap-2 md:grid-cols-3">
+                    <Field label={t("admin.notify.push.form.targetType", "Target type")}>
+                      <SelectInput
+                        value={testTargetType}
+                        onChange={setTestTargetType}
+                        disabled={busy}
+                        options={[
+                          { value: "user", label: t("admin.notify.push.form.target.user", "User") },
+                          { value: "topic", label: t("admin.notify.push.form.target.topic", "Topic") },
+                          { value: "device", label: t("admin.notify.push.form.target.device", "Device") },
+                          { value: "all", label: t("admin.notify.push.form.target.all", "All devices") },
+                        ]}
+                      />
+                    </Field>
+                    {testTargetType === "all" ? (
+                      <div className="hidden md:block" />
+                    ) : (
+                      <Field label={t("admin.notify.push.form.targetValue", "Target value")}>
+                        <TextInput
+                          value={testTargetValue}
+                          onChange={setTestTargetValue}
+                          disabled={busy}
+                          placeholder={t(
+                            "admin.notify.push.form.targetValuePlaceholder",
+                            "user:42 / topic name / device key",
+                          )}
+                        />
+                      </Field>
+                    )}
+                    <div className="flex items-end justify-end">
+                      <PrimaryButton
+                        onClick={() => void sendTemplateTest()}
+                        disabled={busy || !templateCode.trim()}
+                      >
+                        {t("admin.notify.push.templates.testSend", "Test send")}
+                      </PrimaryButton>
+                    </div>
                   </div>
                 </div>
               ) : null}

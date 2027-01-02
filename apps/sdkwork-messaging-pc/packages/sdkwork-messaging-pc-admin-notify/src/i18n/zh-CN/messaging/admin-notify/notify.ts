@@ -656,4 +656,6 @@ export const messagingNotifyAdminMessagesZh = {
   "admin.notify.push.form.isDefault": "设为该厂商默认账号",
   "admin.notify.push.templates.previewTitle": "模板预览",
   "admin.notify.push.templates.variablePlaceholder": "示例值",
+  "admin.notify.push.templates.testSend": "测试发送",
+  "admin.notify.push.templates.missingVariables": "请填写以下变量的示例值：{{names}}",
 };
