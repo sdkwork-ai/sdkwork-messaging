@@ -121,6 +121,45 @@ dependencies = [
 ]
 
 [[package]]
+name = "asn1-rs"
+version = "0.7.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b7f43a50ac4fdca5df8e885c21b835997f0a1cdee65494a6847694a98652d9d8"
+dependencies = [
+ "asn1-rs-derive",
+ "asn1-rs-impl",
+ "displaydoc",
+ "nom 7.1.3",
+ "num-traits",
+ "rusticata-macros",
+ "thiserror",
+ "time",
+]
+
+[[package]]
+name = "asn1-rs-derive"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3109e49b1e4909e9db6515a30c633684d68cdeaa252f215214cb4fa1a5bfee2c"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn",
+ "synstructure",
+]
+
+[[package]]
+name = "asn1-rs-impl"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7b18050c2cd6fe86c3a76584ef5e0baf286d038cda203eb6223df2cc413565f7"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn",
+]
+
+[[package]]
 name = "async-trait"
 version = "0.1.89"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -609,6 +648,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "der-parser"
+version = "10.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "07da5016415d5a3c4dd39b11ed26f915f52fc4e0dc197d87908bc916e51bc1a6"
+dependencies = [
+ "asn1-rs",
+ "displaydoc",
+ "nom 7.1.3",
+ "num-bigint",
+ "num-traits",
+ "rusticata-macros",
+]
+
+[[package]]
 name = "deranged"
 version = "0.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -696,6 +749,7 @@ dependencies = [
  "ff",
  "generic-array",
  "group",
+ "hkdf 0.12.4",
  "pem-rfc7468",
  "pkcs8",
  "rand_core 0.6.4",
@@ -818,6 +872,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "42703706b716c37f96a77aea830392ad231f44c9e9a67872fa5548707e11b11c"
 
 [[package]]
+name = "futures"
+version = "0.3.32"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8b147ee9d1f6d097cef9ce628cd2ee62288d963e16fb287bd9286455b241382d"
+dependencies = [
+ "futures-channel",
+ "futures-core",
+ "futures-executor",
+ "futures-io",
+ "futures-sink",
+ "futures-task",
+ "futures-util",
+]
+
+[[package]]
 name = "futures-channel"
 version = "0.3.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -890,6 +959,7 @@ version = "0.3.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "389ca41296e6190b48053de0321d02a77f32f8a5d2461dd38762c0593805c6d6"
 dependencies = [
+ "futures-channel",
  "futures-core",
  "futures-io",
  "futures-macro",
@@ -1017,6 +1087,15 @@ name = "hex"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
+
+[[package]]
+name = "hkdf"
+version = "0.12.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7b5f8eb2ad728638ea2c7d47a21db23b7b58a72ed6a38256b8a1849f15fbbdf7"
+dependencies = [
+ "hmac 0.12.1",
+]
 
 [[package]]
 name = "hkdf"
@@ -1421,7 +1500,7 @@ dependencies = [
  "httpdate",
  "idna",
  "mime",
- "nom",
+ "nom 8.0.0",
  "percent-encoding",
  "quoted_printable",
  "rustls",
@@ -1529,6 +1608,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6877bb514081ee2a7ff5ef9de3281f14a4dd4bceac4c09388074a6b5df8a139a"
 
 [[package]]
+name = "minimal-lexical"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "68354c5c6bd36d73ff3feceb05efa59b6acb7626617f4962be322a825e61f79a"
+
+[[package]]
 name = "miniz_oxide"
 version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1551,6 +1636,16 @@ dependencies = [
 
 [[package]]
 name = "nom"
+version = "7.1.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d273983c5a657a70a3e8f2a01329822f3b8c8172b73826411a55751e404a0a4a"
+dependencies = [
+ "memchr",
+ "minimal-lexical",
+]
+
+[[package]]
+name = "nom"
 version = "8.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "df9761775871bdef83bee530e60050f7e54b1105350d6884eb0fb4f46c2f9405"
@@ -1565,6 +1660,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "num-bigint"
+version = "0.4.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c89e69e7e0f03bea5ef08013795c25018e101932225a656383bd384495ecc367"
+dependencies = [
+ "num-integer",
+ "num-traits",
 ]
 
 [[package]]
@@ -1616,6 +1721,15 @@ checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
 dependencies = [
  "autocfg",
  "libm",
+]
+
+[[package]]
+name = "oid-registry"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "12f40cff3dde1b6087cc5d5f5d4d65712f34016a03ed60e9c08dcc392736b5b7"
+dependencies = [
+ "asn1-rs",
 ]
 
 [[package]]
@@ -2116,6 +2230,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "rusticata-macros"
+version = "4.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "faf0c4a6ece9950b9abdb62b1cfcf2a68b3b67a10ba445b3bb85be2a293d0632"
+dependencies = [
+ "nom 7.1.3",
+]
+
+[[package]]
 name = "rustls"
 version = "0.23.40"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2333,6 +2456,7 @@ dependencies = [
  "rand_core 0.6.4",
  "rsa",
  "sdkwork-database-id",
+ "sdkwork-database-lifecycle",
  "sdkwork-iam-context-service",
  "sdkwork-iam-module-registry",
  "sdkwork-utils-rust",
@@ -2369,13 +2493,11 @@ dependencies = [
 name = "sdkwork-iam-web-adapter"
 version = "0.1.0"
 dependencies = [
- "aes 0.8.4",
  "aes-gcm 0.10.3",
  "argon2",
  "async-trait",
  "axum",
  "base64 0.22.1",
- "cbc",
  "chrono",
  "hmac 0.12.1",
  "password-hash",
@@ -2396,7 +2518,6 @@ dependencies = [
  "sdkwork-web-core",
  "serde",
  "serde_json",
- "sha1 0.10.7",
  "sha2 0.10.9",
  "sqlx",
  "tokio",
@@ -2441,6 +2562,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdkwork-messaging-push-repository-sqlx"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "sdkwork-messaging-push-service",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
+name = "sdkwork-messaging-push-service"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "futures",
+ "sdkwork-open",
+ "sdkwork-utils-rust",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
 name = "sdkwork-open"
 version = "0.4.0"
 dependencies = [
@@ -2456,14 +2603,19 @@ dependencies = [
  "sdkwork-open-core",
  "sdkwork-open-github",
  "sdkwork-open-google",
+ "sdkwork-open-honor",
  "sdkwork-open-huawei",
  "sdkwork-open-livekit",
  "sdkwork-open-mailgun",
+ "sdkwork-open-meizu",
  "sdkwork-open-messaging",
  "sdkwork-open-meta",
+ "sdkwork-open-model",
+ "sdkwork-open-oppo",
  "sdkwork-open-payment",
  "sdkwork-open-paypal",
  "sdkwork-open-postmark",
+ "sdkwork-open-push",
  "sdkwork-open-resend",
  "sdkwork-open-rtc",
  "sdkwork-open-sendgrid",
@@ -2471,9 +2623,13 @@ dependencies = [
  "sdkwork-open-storage",
  "sdkwork-open-stripe",
  "sdkwork-open-tencentcloud",
+ "sdkwork-open-vivo",
  "sdkwork-open-volcengine",
+ "sdkwork-open-webpush",
  "sdkwork-open-weibo",
+ "sdkwork-open-wns",
  "sdkwork-open-x",
+ "sdkwork-open-xiaomi",
  "sdkwork-wechat",
  "serde_json",
  "sha2 0.10.9",
@@ -2523,6 +2679,7 @@ dependencies = [
  "sdkwork-open-cloud",
  "sdkwork-open-core",
  "sdkwork-open-messaging",
+ "sdkwork-open-push",
  "sdkwork-open-rtc",
  "sdkwork-open-storage",
  "serde",
@@ -2536,11 +2693,13 @@ dependencies = [
 name = "sdkwork-open-apple"
 version = "0.4.0"
 dependencies = [
+ "async-trait",
  "base64 0.22.1",
  "p256",
  "rand 0.8.7",
  "rsa",
  "sdkwork-open-core",
+ "sdkwork-open-push",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -2559,6 +2718,7 @@ dependencies = [
  "sdkwork-open-cloud",
  "sdkwork-open-core",
  "sdkwork-open-messaging",
+ "sdkwork-open-push",
  "sdkwork-open-storage",
  "serde",
  "serde_json",
@@ -2626,6 +2786,7 @@ dependencies = [
  "base64 0.22.1",
  "rsa",
  "sdkwork-open-core",
+ "sdkwork-open-push",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -2634,12 +2795,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdkwork-open-honor"
+version = "0.4.0"
+dependencies = [
+ "async-trait",
+ "sdkwork-open-core",
+ "sdkwork-open-push",
+ "serde",
+ "serde_json",
+ "tokio",
+ "url",
+]
+
+[[package]]
 name = "sdkwork-open-huawei"
 version = "0.4.0"
 dependencies = [
+ "async-trait",
  "percent-encoding",
  "sdkwork-open-core",
+ "sdkwork-open-push",
+ "serde",
  "serde_json",
+ "tokio",
+ "url",
 ]
 
 [[package]]
@@ -2668,6 +2847,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdkwork-open-meizu"
+version = "0.4.0"
+dependencies = [
+ "async-trait",
+ "hex",
+ "md-5 0.10.6",
+ "sdkwork-open-core",
+ "sdkwork-open-push",
+ "serde",
+ "serde_json",
+ "url",
+]
+
+[[package]]
 name = "sdkwork-open-messaging"
 version = "0.4.0"
 dependencies = [
@@ -2687,6 +2880,25 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "url",
+]
+
+[[package]]
+name = "sdkwork-open-model"
+version = "0.4.0"
+
+[[package]]
+name = "sdkwork-open-oppo"
+version = "0.4.0"
+dependencies = [
+ "async-trait",
+ "hex",
+ "sdkwork-open-core",
+ "sdkwork-open-push",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tokio",
  "url",
 ]
 
@@ -2718,6 +2930,16 @@ dependencies = [
  "async-trait",
  "sdkwork-open-core",
  "sdkwork-open-messaging",
+ "serde_json",
+]
+
+[[package]]
+name = "sdkwork-open-push"
+version = "0.4.0"
+dependencies = [
+ "async-trait",
+ "sdkwork-open-core",
+ "serde",
  "serde_json",
 ]
 
@@ -2808,17 +3030,52 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdkwork-open-vivo"
+version = "0.4.0"
+dependencies = [
+ "async-trait",
+ "hex",
+ "md-5 0.10.6",
+ "sdkwork-open-core",
+ "sdkwork-open-push",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "sdkwork-open-volcengine"
 version = "0.4.0"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
+ "chrono",
  "hex",
  "hmac 0.12.1",
  "sdkwork-open-core",
  "sdkwork-open-rtc",
+ "serde",
  "serde_json",
  "sha2 0.10.9",
+ "url",
+]
+
+[[package]]
+name = "sdkwork-open-webpush"
+version = "0.4.0"
+dependencies = [
+ "aes-gcm 0.10.3",
+ "async-trait",
+ "base64 0.22.1",
+ "hmac 0.12.1",
+ "p256",
+ "rand 0.8.7",
+ "sdkwork-open-core",
+ "sdkwork-open-push",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "url",
 ]
 
 [[package]]
@@ -2828,6 +3085,19 @@ dependencies = [
  "sdkwork-open-core",
  "serde",
  "serde_json",
+ "url",
+]
+
+[[package]]
+name = "sdkwork-open-wns"
+version = "0.4.0"
+dependencies = [
+ "async-trait",
+ "sdkwork-open-core",
+ "sdkwork-open-push",
+ "serde",
+ "serde_json",
+ "tokio",
  "url",
 ]
 
@@ -2842,6 +3112,18 @@ dependencies = [
  "serde",
  "serde_json",
  "sha1 0.10.7",
+ "url",
+]
+
+[[package]]
+name = "sdkwork-open-xiaomi"
+version = "0.4.0"
+dependencies = [
+ "async-trait",
+ "sdkwork-open-core",
+ "sdkwork-open-push",
+ "serde",
+ "serde_json",
  "url",
 ]
 
@@ -2872,6 +3154,7 @@ dependencies = [
  "sdkwork-database-id",
  "sdkwork-iam-web-adapter",
  "sdkwork-messaging-delivery-service",
+ "sdkwork-messaging-push-service",
  "sdkwork-open-aliyun",
  "sdkwork-open-core",
  "sdkwork-open-messaging",
@@ -2888,13 +3171,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdkwork-routes-messaging-push-open-api"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "sdkwork-messaging-push-service",
+ "sdkwork-utils-rust",
+ "sdkwork-web-axum",
+ "sdkwork-web-core",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tower",
+]
+
+[[package]]
 name = "sdkwork-utils-rust"
 version = "0.11.0"
 dependencies = [
  "aes-gcm 0.11.1",
  "base64 0.23.1",
  "chrono",
- "hkdf",
+ "hkdf 0.13.0",
  "hmac 0.13.0",
  "rand 0.8.7",
  "regex",
@@ -3070,6 +3369,7 @@ dependencies = [
  "sha2 0.10.9",
  "thiserror",
  "url",
+ "x509-parser",
 ]
 
 [[package]]
@@ -3517,7 +3817,7 @@ dependencies = [
  "futures-core",
  "futures-util",
  "hex",
- "hkdf",
+ "hkdf 0.13.0",
  "hmac 0.13.0",
  "itoa",
  "log",
@@ -4390,6 +4690,23 @@ name = "writeable"
 version = "0.6.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ffae5123b2d3fc086436f8834ae3ab053a283cfac8fe0a0b8eaae044768a4c4"
+
+[[package]]
+name = "x509-parser"
+version = "0.17.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4569f339c0c402346d4a75a9e39cf8dad310e287eef1ff56d4c68e5067f53460"
+dependencies = [
+ "asn1-rs",
+ "data-encoding",
+ "der-parser",
+ "lazy_static",
+ "nom 7.1.3",
+ "oid-registry",
+ "rusticata-macros",
+ "thiserror",
+ "time",
+]
 
 [[package]]
 name = "yoke"

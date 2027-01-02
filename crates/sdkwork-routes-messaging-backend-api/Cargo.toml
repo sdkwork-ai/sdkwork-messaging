@@ -28,6 +28,7 @@ async-trait.workspace = true
 sdkwork-utils-rust.workspace = true
 sdkwork-database-id.workspace = true
 sdkwork-messaging-delivery-service.workspace = true
+sdkwork-messaging-push-service.workspace = true
 sdkwork-web-core.workspace = true
 sdkwork-web-axum.workspace = true
 sdkwork-iam-web-adapter.workspace = true

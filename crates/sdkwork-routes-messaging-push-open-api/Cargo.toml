@@ -1,0 +1,28 @@
+[package]
+rust-version.workspace = true
+name = "sdkwork-routes-messaging-push-open-api"
+version.workspace = true
+edition.workspace = true
+license = "Apache-2.0"
+description = "SDKWork cloud push Open API route crate (/messaging/v3/api/push)."
+
+[lints]
+workspace = true
+
+[lib]
+name = "sdkwork_routes_messaging_push_open_api"
+path = "src/lib.rs"
+
+[dependencies]
+async-trait.workspace = true
+axum.workspace = true
+sdkwork-messaging-push-service.workspace = true
+sdkwork-utils-rust.workspace = true
+sdkwork-web-axum.workspace = true
+sdkwork-web-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+tower.workspace = true

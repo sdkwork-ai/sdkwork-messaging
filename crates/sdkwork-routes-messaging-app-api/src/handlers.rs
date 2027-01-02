@@ -23,6 +23,7 @@ use sqlx::{PgPool, Row};
 #[derive(Clone)]
 pub struct MessagingAppRouterState {
     pub pool: PgPool,
+    pub push: Option<std::sync::Arc<sdkwork_messaging_push_service::PushService>>,
 }
 
 /// Tenant/organization scope resolved from the authenticated context.
@@ -33,6 +34,7 @@ pub struct MessagingAppRouterState {
 pub struct MessagingAppSubject {
     pub tenant_id: i64,
     pub organization_id: i64,
+    pub user_id: Option<i64>,
 }
 
 impl<S: Send + Sync> FromRequestParts<S> for MessagingAppSubject {
@@ -68,15 +70,33 @@ impl<S: Send + Sync> FromRequestParts<S> for MessagingAppSubject {
         let organization_id = sdkwork_utils_rust::organization_scope_id(context.organization_id())
             .and_then(|value| i64::try_from(value).ok())
             .unwrap_or(0);
+        let user_id = context
+            .user_id()
+            .and_then(|value| value.parse::<i64>().ok());
         Ok(MessagingAppSubject {
             tenant_id,
             organization_id,
+            user_id,
         })
     }
 }
 
 pub fn app_messaging_router_with_pool(pool: PgPool) -> Router {
-    Router::new()
+    build_app_router(pool, None)
+}
+
+pub fn app_messaging_router_with_pool_and_push(
+    pool: PgPool,
+    push: std::sync::Arc<sdkwork_messaging_push_service::PushService>,
+) -> Router {
+    build_app_router(pool, Some(push))
+}
+
+fn build_app_router(
+    pool: PgPool,
+    push: Option<std::sync::Arc<sdkwork_messaging_push_service::PushService>>,
+) -> Router {
+    let router = Router::new()
         .route(
             "/app/v3/api/messaging/verification_codes",
             post(verification_codes_create),
@@ -84,8 +104,9 @@ pub fn app_messaging_router_with_pool(pool: PgPool) -> Router {
         .route(
             "/app/v3/api/messaging/verification_codes/verify",
             post(verification_codes_verify),
-        )
-        .with_state(MessagingAppRouterState { pool })
+        );
+    let router = crate::push_handlers::mount_push_app_routes(router);
+    router.with_state(MessagingAppRouterState { pool, push })
 }
 
 fn problem_code(status: StatusCode) -> i64 {
@@ -100,7 +121,7 @@ fn problem_code(status: StatusCode) -> i64 {
     }
 }
 
-pub fn problem_response(status: StatusCode, title: &str, detail: impl Into<String>) -> Response {
+pub(crate) fn problem_response(status: StatusCode, title: &str, detail: impl Into<String>) -> Response {
     let mut response = Json(json!({
         "type": "about:blank",
         "title": title,
@@ -118,7 +139,7 @@ pub fn problem_response(status: StatusCode, title: &str, detail: impl Into<Strin
     response
 }
 
-fn resource_response(status: StatusCode, item: Value) -> Response {
+pub(crate) fn resource_response(status: StatusCode, item: Value) -> Response {
     let mut response = Json(json!({
         "code": 0,
         "data": { "item": item },

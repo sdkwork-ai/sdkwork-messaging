@@ -8,6 +8,10 @@
 
 pub mod handlers;
 pub mod manifest;
+pub mod push_handlers;
 
-pub use handlers::{app_messaging_router_with_pool, MessagingAppRouterState, MessagingAppSubject};
+pub use handlers::{
+    app_messaging_router_with_pool, app_messaging_router_with_pool_and_push,
+    MessagingAppRouterState, MessagingAppSubject,
+};
 pub use manifest::{app_route_manifest, route_definitions};

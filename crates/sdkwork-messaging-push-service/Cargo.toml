@@ -1,0 +1,25 @@
+[package]
+rust-version.workspace = true
+name = "sdkwork-messaging-push-service"
+version.workspace = true
+edition.workspace = true
+license = "Apache-2.0"
+description = "SDKWork cloud push domain service: multi-tenant applications, devices, providers, delivery orchestration, and metering."
+
+[lints]
+workspace = true
+
+[lib]
+name = "sdkwork_messaging_push_service"
+path = "src/lib.rs"
+
+[dependencies]
+async-trait.workspace = true
+chrono.workspace = true
+futures.workspace = true
+sdkwork-open.workspace = true
+sdkwork-utils-rust.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true

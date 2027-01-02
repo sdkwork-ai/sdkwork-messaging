@@ -1,0 +1,21 @@
+[package]
+rust-version.workspace = true
+name = "sdkwork-messaging-push-repository-sqlx"
+version.workspace = true
+edition.workspace = true
+license = "Apache-2.0"
+description = "PostgreSQL implementation of the SDKWork cloud push store ports."
+
+[lints]
+workspace = true
+
+[lib]
+name = "sdkwork_messaging_push_repository_sqlx"
+path = "src/lib.rs"
+
+[dependencies]
+async-trait.workspace = true
+chrono.workspace = true
+sdkwork-messaging-push-service.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true

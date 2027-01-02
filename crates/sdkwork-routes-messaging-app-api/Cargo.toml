@@ -23,6 +23,7 @@ tokio.workspace = true
 sdkwork-utils-rust.workspace = true
 sdkwork-web-core.workspace = true
 sdkwork-iam-web-adapter.workspace = true
+sdkwork-messaging-push-service.workspace = true
 
 [dev-dependencies]
 tower.workspace = true

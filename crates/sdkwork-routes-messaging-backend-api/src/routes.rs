@@ -26,6 +26,7 @@ use crate::ports::{
 #[derive(Clone)]
 pub struct MessagingRouterState {
     pub store: Arc<dyn MessagingAdminStore + Send + Sync>,
+    pub push: Option<Arc<sdkwork_messaging_push_service::PushService>>,
 }
 
 // ------------------------------------------------------------------ subjects
@@ -243,7 +244,22 @@ struct TemplateListQuery {
 pub fn admin_messaging_router_with_store(
     store: Arc<dyn MessagingAdminStore + Send + Sync>,
 ) -> Router {
-    Router::new()
+    build_admin_router(store, None)
+}
+
+/// Builds the backend router with the cloud push service mounted.
+pub fn admin_messaging_router_with_store_and_push(
+    store: Arc<dyn MessagingAdminStore + Send + Sync>,
+    push: Arc<sdkwork_messaging_push_service::PushService>,
+) -> Router {
+    build_admin_router(store, Some(push))
+}
+
+fn build_admin_router(
+    store: Arc<dyn MessagingAdminStore + Send + Sync>,
+    push: Option<Arc<sdkwork_messaging_push_service::PushService>>,
+) -> Router {
+    let router = Router::new()
         .route(
             "/backend/v3/api/messaging/notifications",
             get(list_notifications).post(create_notification),
@@ -381,8 +397,9 @@ pub fn admin_messaging_router_with_store(
         .route(
             "/backend/v3/api/messaging/templates/{templateId}/providers/{provider}",
             put(update_template_provider),
-        )
-        .with_state(MessagingRouterState { store })
+        );
+    let router = crate::push_routes::mount_push_routes(router);
+    router.with_state(MessagingRouterState { store, push })
 }
 
 #[allow(clippy::result_large_err)]

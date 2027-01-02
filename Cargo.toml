@@ -4,8 +4,11 @@ members = [
     "crates/sdkwork-messaging-database-host",
     "crates/sdkwork-messaging-delivery-service",
     "crates/sdkwork-messaging-delivery-repository-sqlx",
+    "crates/sdkwork-messaging-push-service",
+    "crates/sdkwork-messaging-push-repository-sqlx",
     "crates/sdkwork-routes-messaging-backend-api",
     "crates/sdkwork-routes-messaging-app-api",
+    "crates/sdkwork-routes-messaging-push-open-api",
     "crates/sdkwork-api-messaging-assembly",
 ]
 
@@ -32,8 +35,11 @@ exit = "warn"
 [workspace.dependencies]
 sdkwork-messaging-database-host = { path = "crates/sdkwork-messaging-database-host" }
 sdkwork-messaging-delivery-service = { path = "crates/sdkwork-messaging-delivery-service" }
+sdkwork-messaging-push-service = { path = "crates/sdkwork-messaging-push-service" }
+sdkwork-messaging-push-repository-sqlx = { path = "crates/sdkwork-messaging-push-repository-sqlx" }
 sdkwork-routes-messaging-backend-api = { path = "crates/sdkwork-routes-messaging-backend-api" }
 sdkwork-routes-messaging-app-api = { path = "crates/sdkwork-routes-messaging-app-api" }
+sdkwork-routes-messaging-push-open-api = { path = "crates/sdkwork-routes-messaging-push-open-api" }
 sdkwork-api-messaging-assembly = { path = "crates/sdkwork-api-messaging-assembly" }
 axum = { version = "0.8", features = ["ws"] }
 tower = { version = "0.5", features = ["util"] }
@@ -53,4 +59,7 @@ serde_json = "1.0"
 async-trait = "0.1"
 chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres", "chrono", "json", "macros"] }
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "sync"] }
+futures = "0.3"
+thiserror = "2"
+sdkwork-open = { path = "../sdkwork-open-libs/crates/sdkwork-open" }
