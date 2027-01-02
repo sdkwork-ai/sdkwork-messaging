@@ -80,8 +80,9 @@ impl PushSecretCodec for AesGcmPushSecretCodec {
         plaintext: &str,
     ) -> Result<EncodedPushSecret, PushError> {
         let key = self.active_key()?;
-        let ciphertext = aes_gcm_encrypt(key, plaintext.as_bytes())
-            .map_err(|error| PushError::unavailable(format!("encrypt push secret failed: {error}")))?;
+        let ciphertext = aes_gcm_encrypt(key, plaintext.as_bytes()).map_err(|error| {
+            PushError::unavailable(format!("encrypt push secret failed: {error}"))
+        })?;
         Ok(EncodedPushSecret {
             ciphertext,
             key_id: self.key_id.clone(),
@@ -101,8 +102,9 @@ impl PushSecretCodec for AesGcmPushSecretCodec {
                 "push secret was encrypted with key `{key_id}` which is no longer active"
             )));
         }
-        let plaintext = aes_gcm_decrypt(key, ciphertext)
-            .map_err(|error| PushError::unavailable(format!("decrypt push secret failed: {error}")))?;
+        let plaintext = aes_gcm_decrypt(key, ciphertext).map_err(|error| {
+            PushError::unavailable(format!("decrypt push secret failed: {error}"))
+        })?;
         String::from_utf8(plaintext)
             .map_err(|_| PushError::unavailable("push secret is not valid UTF-8".to_string()))
     }
@@ -126,7 +128,9 @@ mod tests {
     #[test]
     fn round_trips_push_secret() {
         let codec = AesGcmPushSecretCodec::new("test-key", b"test-master-secret");
-        let encoded = codec.encode(&context(), "{\"token\":\"secret\"}").expect("encode");
+        let encoded = codec
+            .encode(&context(), "{\"token\":\"secret\"}")
+            .expect("encode");
         let decoded = codec
             .decode(&context(), &encoded.key_id, &encoded.ciphertext)
             .expect("decode");

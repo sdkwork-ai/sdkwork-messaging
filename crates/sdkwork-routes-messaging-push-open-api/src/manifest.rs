@@ -7,11 +7,7 @@ use crate::paths;
 /// API surface classification.
 pub const API_SURFACE: &str = "open-api";
 
-const fn route(
-    method: HttpMethod,
-    path: &'static str,
-    operation_id: &'static str,
-) -> HttpRoute {
+const fn route(method: HttpMethod, path: &'static str, operation_id: &'static str) -> HttpRoute {
     HttpRoute::api_key(method, path, "push", operation_id)
 }
 
@@ -40,6 +36,7 @@ pub const ROUTES: &[HttpRoute] = &[
     route(HttpMethod::Put, paths::TEMPLATE, "pushTemplates.update"),
     route(HttpMethod::Delete, paths::TEMPLATE, "pushTemplates.delete"),
     route(HttpMethod::Get, paths::USAGE, "pushUsage.retrieve"),
+    route(HttpMethod::Get, paths::USAGE_EXPORT, "pushUsage.export"),
 ];
 
 /// Returns the route manifest for the Open API surface.

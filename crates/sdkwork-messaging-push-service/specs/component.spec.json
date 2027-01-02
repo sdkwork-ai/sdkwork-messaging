@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.component.spec",
+  "component": {
+    "name": "sdkwork-messaging-push-service",
+    "displayName": "SDKWork Cloud Push Domain Service",
+    "version": "0.1.0",
+    "type": "rust-domain-service",
+    "root": "crates/sdkwork-messaging-push-service",
+    "domain": "messaging",
+    "capability": "messaging-push",
+    "surface": "internal",
+    "languages": [
+      "rust"
+    ],
+    "generated": false,
+    "manifests": [
+      "Cargo.toml"
+    ]
+  },
+  "canonicalSpecs": [
+    {
+      "file": "CODE_STYLE_SPEC.md",
+      "path": "../../../../sdkwork-specs/CODE_STYLE_SPEC.md",
+      "purpose": "Authored source structure and generated code boundaries."
+    },
+    {
+      "file": "NAMING_SPEC.md",
+      "path": "../../../../sdkwork-specs/NAMING_SPEC.md",
+      "purpose": "Canonical SDKWork naming rules."
+    },
+    {
+      "file": "RUST_CODE_SPEC.md",
+      "path": "../../../../sdkwork-specs/RUST_CODE_SPEC.md",
+      "purpose": "Rust crate, module, error, and test rules."
+    },
+    {
+      "file": "OPEN_LIBS_SPEC.md",
+      "path": "../../../../sdkwork-specs/OPEN_LIBS_SPEC.md",
+      "purpose": "Single-gateway rule for push provider protocol integrations."
+    },
+    {
+      "file": "TEST_SPEC.md",
+      "path": "../../../../sdkwork-specs/TEST_SPEC.md",
+      "purpose": "Domain regression testing expectations."
+    }
+  ],
+  "contracts": {
+    "layerRole": "backend-domain",
+    "publicExports": [
+      "."
+    ],
+    "providedPorts": [
+      "PushStore",
+      "PushSecretCodec",
+      "PushProviderFactory"
+    ],
+    "requiredPorts": [
+      "PushStore",
+      "PushSecretCodec",
+      "PushProviderFactory"
+    ],
+    "runtimeEntrypoints": [],
+    "routeManifest": null,
+    "sdkClients": [],
+    "sdkDependencies": [],
+    "dependencyApiExports": [],
+    "dependencyApiSurfaces": [],
+    "events": [],
+    "configKeys": [
+      "SDKWORK_MESSAGING_PUSH_SECRET_ENCRYPTION_KEY",
+      "SDKWORK_MESSAGING_ENVIRONMENT",
+      "SDKWORK_MESSAGING_PUSH_WORKER_ENABLED",
+      "SDKWORK_MESSAGING_PUSH_WORKER_POLL_MS",
+      "SDKWORK_MESSAGING_PUSH_WORKER_BATCH_SIZE",
+      "SDKWORK_MESSAGING_PUSH_WORKER_CYCLE_TIMEOUT_SECS",
+      "SDKWORK_MESSAGING_PUSH_WORKER_RETENTION_SWEEP_SECS"
+    ]
+  },
+  "verification": {
+    "commands": [
+      "cargo test -p sdkwork-messaging-push-service"
+    ]
+  }
+}

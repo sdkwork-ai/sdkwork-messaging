@@ -3,11 +3,11 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use sdkwork_open::apple::apns::ApnsEnvironment;
 use sdkwork_open::apple::ApnsClient;
 use sdkwork_open::apple::ApnsClientConfig;
-use sdkwork_open::apple::apns::ApnsEnvironment;
 use sdkwork_open::aws::{AwsCredentials, SnsClient};
-use sdkwork_open::core::{HttpTransport, transport::ReqwestTransport};
+use sdkwork_open::core::{transport::ReqwestTransport, HttpTransport};
 use sdkwork_open::google::FcmClient;
 use sdkwork_open::honor::{HonorClient, HonorCredentials};
 use sdkwork_open::huawei::{HmsClient, HmsCredentials};
@@ -35,8 +35,9 @@ impl OpenLibsPushProviderFactory {
     ///
     /// Returns an unavailable error if the transport cannot be constructed.
     pub fn new() -> Result<Self, PushError> {
-        let transport = ReqwestTransport::new(Duration::from_secs(10))
-            .map_err(|error| PushError::unavailable(format!("initialize push transport failed: {error}")))?;
+        let transport = ReqwestTransport::new(Duration::from_secs(10)).map_err(|error| {
+            PushError::unavailable(format!("initialize push transport failed: {error}"))
+        })?;
         Ok(Self {
             transport: Arc::new(transport),
         })
@@ -126,22 +127,30 @@ impl PushProviderFactory for OpenLibsPushProviderFactory {
                         private_key_pem: require_str(secret, "privateKey", "secret.privateKey")?
                             .to_string(),
                         topic: require_str(config, "topic", "config.topic")?.to_string(),
-                        environment: ApnsEnvironment::from_sandbox(optional_bool(config, "sandbox")),
+                        environment: ApnsEnvironment::from_sandbox(optional_bool(
+                            config, "sandbox",
+                        )),
                     },
                     self.transport.clone(),
                 )
-                .map_err(|error| PushError::bad_request(format!("invalid APNs credentials: {error}")))?;
+                .map_err(|error| {
+                    PushError::bad_request(format!("invalid APNs credentials: {error}"))
+                })?;
                 if let Some(origin) = optional_endpoint(config, "apiOrigin")? {
                     client = client.with_origin(origin);
                 }
                 Arc::new(client)
             }
-            "fcm" => Arc::new(FcmClient::from_service_account(
-                require_str(config, "projectId", "config.projectId")?,
-                require_str(secret, "serviceAccountJson", "secret.serviceAccountJson")?,
-                self.transport.clone(),
-            )
-            .map_err(|error| PushError::bad_request(format!("invalid FCM service account: {error}")))?),
+            "fcm" => Arc::new(
+                FcmClient::from_service_account(
+                    require_str(config, "projectId", "config.projectId")?,
+                    require_str(secret, "serviceAccountJson", "secret.serviceAccountJson")?,
+                    self.transport.clone(),
+                )
+                .map_err(|error| {
+                    PushError::bad_request(format!("invalid FCM service account: {error}"))
+                })?,
+            ),
             "hms" => {
                 let mut client = HmsClient::new(
                     require_str(config, "appId", "config.appId")?,
@@ -236,13 +245,16 @@ impl PushProviderFactory for OpenLibsPushProviderFactory {
                 WebPushClient::new(
                     WebPushConfig {
                         subject: require_str(config, "subject", "config.subject")?.to_string(),
-                        public_key: require_str(config, "publicKey", "config.publicKey")?.to_string(),
+                        public_key: require_str(config, "publicKey", "config.publicKey")?
+                            .to_string(),
                         private_key: require_str(secret, "privateKey", "secret.privateKey")?
                             .to_string(),
                     },
                     self.transport.clone(),
                 )
-                .map_err(|error| PushError::bad_request(format!("invalid Web Push VAPID config: {error}")))?,
+                .map_err(|error| {
+                    PushError::bad_request(format!("invalid Web Push VAPID config: {error}"))
+                })?,
             ),
             "wns" => {
                 let mut client = WnsClient::new(

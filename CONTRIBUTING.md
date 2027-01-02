@@ -10,7 +10,7 @@
 
 ## SDK Families
 
-This repository owns: `sdkwork-messaging-app-sdk`, `sdkwork-messaging-backend-sdk`.
+This repository owns: `sdkwork-messaging-app-sdk`, `sdkwork-messaging-backend-sdk`, `sdkwork-messaging-sdk`.
 
 ## Before Opening A Pull Request
 

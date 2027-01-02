@@ -1,8 +1,380 @@
 import { backendApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { MessagingAnnouncement, MessagingAnnouncementPublishRequest, MessagingAnnouncementResponse, MessagingDashboardSummary, MessagingEmailAccount, MessagingEmailAccountCreateRequest, MessagingEmailAccountResponse, MessagingEmailAccountUpdateRequest, MessagingEmailSender, MessagingEmailSenderCreateRequest, MessagingEmailSenderResponse, MessagingEmailSenderUpdateRequest, MessagingEmailSendRule, MessagingEmailSendRuleResponse, MessagingEmailSendRuleUpdateRequest, MessagingNotification, MessagingNotificationCreateRequest, MessagingNotificationResponse, MessagingOutboundMessage, MessagingOutboundMessageResponse, MessagingOutboundMessageSendRequest, MessagingProviderInitializeResponse, MessagingPushMessage, MessagingPushMessageResponse, MessagingPushMessageSendRequest, MessagingSendRecord, MessagingSmsAccount, MessagingSmsAccountCreateRequest, MessagingSmsAccountResponse, MessagingSmsAccountUpdateRequest, MessagingSmsSendRule, MessagingSmsSendRuleResponse, MessagingSmsSendRuleUpdateRequest, MessagingSmsSignature, MessagingSmsSignatureCreateRequest, MessagingSmsSignatureResponse, MessagingSmsSignatureUpdateRequest, MessagingTemplate, MessagingTemplateCreateRequest, MessagingTemplateProviderBinding, MessagingTemplateProviderResponse, MessagingTemplateProviderSyncRequest, MessagingTemplateProviderSyncResponse, MessagingTemplateProviderUpdateRequest, MessagingTemplateResponse, MessagingTemplateUpdateRequest, MessagingVerificationPolicy, MessagingVerificationPolicyResponse, MessagingVerificationPolicyUpdateRequest, PageInfo } from '../types';
+import type { MessagingAnnouncement, MessagingAnnouncementPublishRequest, MessagingAnnouncementResponse, MessagingDashboardSummary, MessagingEmailAccount, MessagingEmailAccountCreateRequest, MessagingEmailAccountResponse, MessagingEmailAccountUpdateRequest, MessagingEmailSender, MessagingEmailSenderCreateRequest, MessagingEmailSenderResponse, MessagingEmailSenderUpdateRequest, MessagingEmailSendRule, MessagingEmailSendRuleResponse, MessagingEmailSendRuleUpdateRequest, MessagingNotification, MessagingNotificationCreateRequest, MessagingNotificationResponse, MessagingOutboundMessage, MessagingOutboundMessageResponse, MessagingOutboundMessageSendRequest, MessagingProviderInitializeResponse, MessagingPushApplication, MessagingPushApplicationCreateRequest, MessagingPushApplicationResponse, MessagingPushApplicationUpdateRequest, MessagingPushCredential, MessagingPushCredentialCreateRequest, MessagingPushCredentialResponse, MessagingPushDashboardResponse, MessagingPushDelivery, MessagingPushEndpoint, MessagingPushEnvironment, MessagingPushEnvironmentResponse, MessagingPushEnvironmentUpdateRequest, MessagingPushMessage, MessagingPushMessageResponse, MessagingPushMessageSendRequest, MessagingPushProviderAccount, MessagingPushProviderAccountCreateRequest, MessagingPushProviderAccountResponse, MessagingPushProviderAccountUpdateRequest, MessagingPushProviderCatalogItem, MessagingPushTemplate, MessagingPushTemplateCreateRequest, MessagingPushTemplateResponse, MessagingPushTemplateUpdateRequest, MessagingPushUsageExportResponse, MessagingPushUsageResponse, MessagingSendRecord, MessagingSmsAccount, MessagingSmsAccountCreateRequest, MessagingSmsAccountResponse, MessagingSmsAccountUpdateRequest, MessagingSmsSendRule, MessagingSmsSendRuleResponse, MessagingSmsSendRuleUpdateRequest, MessagingSmsSignature, MessagingSmsSignatureCreateRequest, MessagingSmsSignatureResponse, MessagingSmsSignatureUpdateRequest, MessagingTemplate, MessagingTemplateCreateRequest, MessagingTemplateProviderBinding, MessagingTemplateProviderResponse, MessagingTemplateProviderSyncRequest, MessagingTemplateProviderSyncResponse, MessagingTemplateProviderUpdateRequest, MessagingTemplateResponse, MessagingTemplateUpdateRequest, MessagingVerificationPolicy, MessagingVerificationPolicyResponse, MessagingVerificationPolicyUpdateRequest, PageInfo } from '../types';
 
+
+export interface MessagingPushCloudUsageRetrieveParams {
+  period?: string;
+}
+
+export interface MessagingPushCloudUsageListParams {
+  period?: string;
+}
+
+export class MessagingPushCloudUsageApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** pushCloud.usage.retrieve */
+  async retrieve(applicationId: string, environment: string, params?: MessagingPushCloudUsageRetrieveParams, requestOptions?: ApiRequestOptions): Promise<MessagingPushUsageResponse> {
+    const query = buildQueryString([
+      { name: 'period', value: params?.period, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<MessagingPushUsageResponse>(appendQueryString(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}/environments/${serializePathParameter(environment, { name: 'environment', style: 'simple', explode: false })}/usage`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'item' });
+  }
+
+/** pushCloud.usage.export */
+  async list(applicationId: string, environment: string, params?: MessagingPushCloudUsageListParams, requestOptions?: ApiRequestOptions): Promise<MessagingPushUsageExportResponse> {
+    const query = buildQueryString([
+      { name: 'period', value: params?.period, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<MessagingPushUsageExportResponse>(appendQueryString(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}/environments/${serializePathParameter(environment, { name: 'environment', style: 'simple', explode: false })}/usage/export`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'item' });
+  }
+}
+
+export interface MessagingPushCloudStatsRetrieveParams {
+  days?: number;
+}
+
+export class MessagingPushCloudStatsApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** pushCloud.stats.retrieve */
+  async retrieve(applicationId: string, environment: string, params?: MessagingPushCloudStatsRetrieveParams, requestOptions?: ApiRequestOptions): Promise<MessagingPushDashboardResponse> {
+    const query = buildQueryString([
+      { name: 'days', value: params?.days, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<MessagingPushDashboardResponse>(appendQueryString(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}/environments/${serializePathParameter(environment, { name: 'environment', style: 'simple', explode: false })}/stats`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'item' });
+  }
+}
+
+export interface MessagingPushCloudDevicesListParams {
+  externalUserId?: string;
+  platform?: string;
+  provider?: string;
+  status?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export class MessagingPushCloudDevicesApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** pushCloud.devices.list */
+  async list(applicationId: string, environment: string, params?: MessagingPushCloudDevicesListParams, requestOptions?: ApiRequestOptions): Promise<{ items: MessagingPushEndpoint[]; pageInfo: PageInfo; }> {
+    const query = buildQueryString([
+      { name: 'external_user_id', value: params?.externalUserId, style: 'form', explode: true, allowReserved: false },
+      { name: 'platform', value: params?.platform, style: 'form', explode: true, allowReserved: false },
+      { name: 'provider', value: params?.provider, style: 'form', explode: true, allowReserved: false },
+      { name: 'status', value: params?.status, style: 'form', explode: true, allowReserved: false },
+      { name: 'page', value: params?.page, style: 'form', explode: true, allowReserved: false },
+      { name: 'page_size', value: params?.pageSize, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<{ items: MessagingPushEndpoint[]; pageInfo: PageInfo; }>(appendQueryString(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}/environments/${serializePathParameter(environment, { name: 'environment', style: 'simple', explode: false })}/devices`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+  }
+
+/** pushCloud.devices.delete */
+  async delete(applicationId: string, environment: string, deviceId: string, requestOptions?: ApiRequestOptions): Promise<void> {
+    return this.client.request<void>(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}/environments/${serializePathParameter(environment, { name: 'environment', style: 'simple', explode: false })}/devices/${serializePathParameter(deviceId, { name: 'deviceId', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any });
+  }
+}
+
+export interface MessagingPushCloudTemplatesListParams {
+  q?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export class MessagingPushCloudTemplatesApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** pushCloud.templates.list */
+  async list(applicationId: string, environment: string, params?: MessagingPushCloudTemplatesListParams, requestOptions?: ApiRequestOptions): Promise<{ items: MessagingPushTemplate[]; pageInfo: PageInfo; }> {
+    const query = buildQueryString([
+      { name: 'q', value: params?.q, style: 'form', explode: true, allowReserved: false },
+      { name: 'page', value: params?.page, style: 'form', explode: true, allowReserved: false },
+      { name: 'page_size', value: params?.pageSize, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<{ items: MessagingPushTemplate[]; pageInfo: PageInfo; }>(appendQueryString(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}/environments/${serializePathParameter(environment, { name: 'environment', style: 'simple', explode: false })}/templates`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+  }
+
+/** pushCloud.templates.create */
+  async create(applicationId: string, environment: string, body: MessagingPushTemplateCreateRequest, requestOptions?: ApiRequestOptions): Promise<MessagingPushTemplateResponse> {
+    return this.client.request<MessagingPushTemplateResponse>(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}/environments/${serializePathParameter(environment, { name: 'environment', style: 'simple', explode: false })}/templates`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'item' });
+  }
+
+/** pushCloud.templates.update */
+  async update(applicationId: string, environment: string, templateId: string, body: MessagingPushTemplateUpdateRequest, requestOptions?: ApiRequestOptions): Promise<MessagingPushTemplateResponse> {
+    return this.client.request<MessagingPushTemplateResponse>(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}/environments/${serializePathParameter(environment, { name: 'environment', style: 'simple', explode: false })}/templates/${serializePathParameter(templateId, { name: 'templateId', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'PUT' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'item' });
+  }
+
+/** pushCloud.templates.delete */
+  async delete(applicationId: string, environment: string, templateId: string, requestOptions?: ApiRequestOptions): Promise<void> {
+    return this.client.request<void>(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}/environments/${serializePathParameter(environment, { name: 'environment', style: 'simple', explode: false })}/templates/${serializePathParameter(templateId, { name: 'templateId', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any });
+  }
+}
+
+export interface MessagingPushCloudMessagesDeliveriesListParams {
+  page?: number;
+  pageSize?: number;
+}
+
+export class MessagingPushCloudMessagesDeliveriesApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** pushCloud.messages.deliveries.list */
+  async list(applicationId: string, environment: string, messageId: string, params?: MessagingPushCloudMessagesDeliveriesListParams, requestOptions?: ApiRequestOptions): Promise<{ items: MessagingPushDelivery[]; pageInfo: PageInfo; }> {
+    const query = buildQueryString([
+      { name: 'page', value: params?.page, style: 'form', explode: true, allowReserved: false },
+      { name: 'page_size', value: params?.pageSize, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<{ items: MessagingPushDelivery[]; pageInfo: PageInfo; }>(appendQueryString(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}/environments/${serializePathParameter(environment, { name: 'environment', style: 'simple', explode: false })}/messages/${serializePathParameter(messageId, { name: 'messageId', style: 'simple', explode: false })}/deliveries`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+  }
+}
+
+export interface MessagingPushCloudMessagesListParams {
+  status?: string;
+  targetType?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface MessagingPushCloudMessagesCreateParams {
+  idempotencyKey: string;
+}
+
+export class MessagingPushCloudMessagesApi {
+  private client: HttpClient;
+  public readonly deliveries: MessagingPushCloudMessagesDeliveriesApi;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+    this.deliveries = new MessagingPushCloudMessagesDeliveriesApi(client);
+  }
+
+
+/** pushCloud.messages.list */
+  async list(applicationId: string, environment: string, params?: MessagingPushCloudMessagesListParams, requestOptions?: ApiRequestOptions): Promise<{ items: MessagingPushMessage[]; pageInfo: PageInfo; }> {
+    const query = buildQueryString([
+      { name: 'status', value: params?.status, style: 'form', explode: true, allowReserved: false },
+      { name: 'target_type', value: params?.targetType, style: 'form', explode: true, allowReserved: false },
+      { name: 'page', value: params?.page, style: 'form', explode: true, allowReserved: false },
+      { name: 'page_size', value: params?.pageSize, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<{ items: MessagingPushMessage[]; pageInfo: PageInfo; }>(appendQueryString(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}/environments/${serializePathParameter(environment, { name: 'environment', style: 'simple', explode: false })}/messages`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+  }
+
+/** pushCloud.messages.send */
+  async create(applicationId: string, environment: string, body: MessagingPushMessageSendRequest, params: MessagingPushCloudMessagesCreateParams, requestOptions?: ApiRequestOptions): Promise<MessagingPushMessageResponse> {
+    const requestHeaders = buildRequestHeaders(
+      {
+        'Idempotency-Key': { value: params.idempotencyKey, style: 'simple', explode: false },
+      },
+      {}
+    );
+    return this.client.request<MessagingPushMessageResponse>(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}/environments/${serializePathParameter(environment, { name: 'environment', style: 'simple', explode: false })}/messages`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', ...(requestHeaders !== undefined ? { headers: requestHeaders } : {}), sdkworkUnwrapKind: 'item' });
+  }
+
+/** pushCloud.messages.retrieve */
+  async retrieve(applicationId: string, environment: string, messageId: string, requestOptions?: ApiRequestOptions): Promise<MessagingPushMessageResponse> {
+    return this.client.request<MessagingPushMessageResponse>(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}/environments/${serializePathParameter(environment, { name: 'environment', style: 'simple', explode: false })}/messages/${serializePathParameter(messageId, { name: 'messageId', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'item' });
+  }
+
+/** pushCloud.messages.cancel */
+  async cancel(applicationId: string, environment: string, messageId: string, requestOptions?: ApiRequestOptions): Promise<MessagingPushMessageResponse> {
+    return this.client.request<MessagingPushMessageResponse>(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}/environments/${serializePathParameter(environment, { name: 'environment', style: 'simple', explode: false })}/messages/${serializePathParameter(messageId, { name: 'messageId', style: 'simple', explode: false })}/cancel`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, sdkworkUnwrapKind: 'item' });
+  }
+}
+
+export class MessagingPushCloudCredentialsApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** pushCloud.credentials.list */
+  async list(applicationId: string, environment: string, requestOptions?: ApiRequestOptions): Promise<{ items: MessagingPushCredential[]; pageInfo: PageInfo; }> {
+    return this.client.request<{ items: MessagingPushCredential[]; pageInfo: PageInfo; }>(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}/environments/${serializePathParameter(environment, { name: 'environment', style: 'simple', explode: false })}/credentials`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+  }
+
+/** pushCloud.credentials.create */
+  async create(applicationId: string, environment: string, body: MessagingPushCredentialCreateRequest, requestOptions?: ApiRequestOptions): Promise<MessagingPushCredentialResponse> {
+    return this.client.request<MessagingPushCredentialResponse>(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}/environments/${serializePathParameter(environment, { name: 'environment', style: 'simple', explode: false })}/credentials`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'item' });
+  }
+
+/** pushCloud.credentials.revoke */
+  async revoke(applicationId: string, environment: string, credentialId: string, requestOptions?: ApiRequestOptions): Promise<MessagingPushCredentialResponse> {
+    return this.client.request<MessagingPushCredentialResponse>(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}/environments/${serializePathParameter(environment, { name: 'environment', style: 'simple', explode: false })}/credentials/${serializePathParameter(credentialId, { name: 'credentialId', style: 'simple', explode: false })}/revoke`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, sdkworkUnwrapKind: 'item' });
+  }
+
+/** pushCloud.credentials.rotate */
+  async rotate(applicationId: string, environment: string, credentialId: string, requestOptions?: ApiRequestOptions): Promise<MessagingPushCredentialResponse> {
+    return this.client.request<MessagingPushCredentialResponse>(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}/environments/${serializePathParameter(environment, { name: 'environment', style: 'simple', explode: false })}/credentials/${serializePathParameter(credentialId, { name: 'credentialId', style: 'simple', explode: false })}/rotate`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, sdkworkUnwrapKind: 'item' });
+  }
+}
+
+export class MessagingPushCloudEnvironmentsApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** pushCloud.environments.list */
+  async list(applicationId: string, requestOptions?: ApiRequestOptions): Promise<{ items: MessagingPushEnvironment[]; pageInfo: PageInfo; }> {
+    return this.client.request<{ items: MessagingPushEnvironment[]; pageInfo: PageInfo; }>(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}/environments`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+  }
+
+/** pushCloud.environments.update */
+  async update(applicationId: string, environment: string, body: MessagingPushEnvironmentUpdateRequest, requestOptions?: ApiRequestOptions): Promise<MessagingPushEnvironmentResponse> {
+    return this.client.request<MessagingPushEnvironmentResponse>(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}/environments/${serializePathParameter(environment, { name: 'environment', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'PATCH' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'item' });
+  }
+}
+
+export interface MessagingPushCloudApplicationsListParams {
+  q?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export class MessagingPushCloudApplicationsApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** pushCloud.applications.list */
+  async list(params?: MessagingPushCloudApplicationsListParams, requestOptions?: ApiRequestOptions): Promise<{ items: MessagingPushApplication[]; pageInfo: PageInfo; }> {
+    const query = buildQueryString([
+      { name: 'q', value: params?.q, style: 'form', explode: true, allowReserved: false },
+      { name: 'page', value: params?.page, style: 'form', explode: true, allowReserved: false },
+      { name: 'page_size', value: params?.pageSize, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<{ items: MessagingPushApplication[]; pageInfo: PageInfo; }>(appendQueryString(backendApiPath(`/messaging/push/applications`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+  }
+
+/** pushCloud.applications.create */
+  async create(body: MessagingPushApplicationCreateRequest, requestOptions?: ApiRequestOptions): Promise<MessagingPushApplicationResponse> {
+    return this.client.request<MessagingPushApplicationResponse>(backendApiPath(`/messaging/push/applications`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'item' });
+  }
+
+/** pushCloud.applications.retrieve */
+  async retrieve(applicationId: string, requestOptions?: ApiRequestOptions): Promise<MessagingPushApplicationResponse> {
+    return this.client.request<MessagingPushApplicationResponse>(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'item' });
+  }
+
+/** pushCloud.applications.update */
+  async update(applicationId: string, body: MessagingPushApplicationUpdateRequest, requestOptions?: ApiRequestOptions): Promise<MessagingPushApplicationResponse> {
+    return this.client.request<MessagingPushApplicationResponse>(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'PATCH' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'item' });
+  }
+}
+
+export interface MessagingPushCloudProvidersAccountsListParams {
+  provider?: string;
+}
+
+export class MessagingPushCloudProvidersAccountsApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** pushCloud.providers.accounts.list */
+  async list(applicationId: string, environment: string, params?: MessagingPushCloudProvidersAccountsListParams, requestOptions?: ApiRequestOptions): Promise<{ items: MessagingPushProviderAccount[]; pageInfo: PageInfo; }> {
+    const query = buildQueryString([
+      { name: 'provider', value: params?.provider, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<{ items: MessagingPushProviderAccount[]; pageInfo: PageInfo; }>(appendQueryString(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}/environments/${serializePathParameter(environment, { name: 'environment', style: 'simple', explode: false })}/providers`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+  }
+
+/** pushCloud.providers.accounts.create */
+  async create(applicationId: string, environment: string, body: MessagingPushProviderAccountCreateRequest, requestOptions?: ApiRequestOptions): Promise<MessagingPushProviderAccountResponse> {
+    return this.client.request<MessagingPushProviderAccountResponse>(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}/environments/${serializePathParameter(environment, { name: 'environment', style: 'simple', explode: false })}/providers`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'item' });
+  }
+
+/** pushCloud.providers.accounts.update */
+  async update(applicationId: string, environment: string, providerAccountId: string, body: MessagingPushProviderAccountUpdateRequest, requestOptions?: ApiRequestOptions): Promise<MessagingPushProviderAccountResponse> {
+    return this.client.request<MessagingPushProviderAccountResponse>(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}/environments/${serializePathParameter(environment, { name: 'environment', style: 'simple', explode: false })}/providers/${serializePathParameter(providerAccountId, { name: 'providerAccountId', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'PUT' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'item' });
+  }
+
+/** pushCloud.providers.accounts.delete */
+  async delete(applicationId: string, environment: string, providerAccountId: string, requestOptions?: ApiRequestOptions): Promise<void> {
+    return this.client.request<void>(backendApiPath(`/messaging/push/applications/${serializePathParameter(applicationId, { name: 'applicationId', style: 'simple', explode: false })}/environments/${serializePathParameter(environment, { name: 'environment', style: 'simple', explode: false })}/providers/${serializePathParameter(providerAccountId, { name: 'providerAccountId', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any });
+  }
+}
+
+export class MessagingPushCloudProvidersApi {
+  private client: HttpClient;
+  public readonly accounts: MessagingPushCloudProvidersAccountsApi;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+    this.accounts = new MessagingPushCloudProvidersAccountsApi(client);
+  }
+
+
+/** pushCloud.providers.list */
+  async list(requestOptions?: ApiRequestOptions): Promise<{ items: MessagingPushProviderCatalogItem[]; pageInfo: PageInfo; }> {
+    return this.client.request<{ items: MessagingPushProviderCatalogItem[]; pageInfo: PageInfo; }>(backendApiPath(`/messaging/push/providers`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+  }
+}
+
+export class MessagingPushCloudApi {
+  public readonly providers: MessagingPushCloudProvidersApi;
+  public readonly applications: MessagingPushCloudApplicationsApi;
+  public readonly environments: MessagingPushCloudEnvironmentsApi;
+  public readonly credentials: MessagingPushCloudCredentialsApi;
+  public readonly messages: MessagingPushCloudMessagesApi;
+  public readonly templates: MessagingPushCloudTemplatesApi;
+  public readonly devices: MessagingPushCloudDevicesApi;
+  public readonly stats: MessagingPushCloudStatsApi;
+  public readonly usage: MessagingPushCloudUsageApi;
+
+  constructor(client: HttpClient) {
+    this.providers = new MessagingPushCloudProvidersApi(client);
+    this.applications = new MessagingPushCloudApplicationsApi(client);
+    this.environments = new MessagingPushCloudEnvironmentsApi(client);
+    this.credentials = new MessagingPushCloudCredentialsApi(client);
+    this.messages = new MessagingPushCloudMessagesApi(client);
+    this.templates = new MessagingPushCloudTemplatesApi(client);
+    this.devices = new MessagingPushCloudDevicesApi(client);
+    this.stats = new MessagingPushCloudStatsApi(client);
+    this.usage = new MessagingPushCloudUsageApi(client);
+  }
+
+}
 
 export interface MessagingTemplateProvidersSyncParams {
   idempotencyKey: string;
@@ -924,6 +1296,7 @@ export class MessagingApi {
   public readonly smsSendRules: MessagingSmsSendRulesApi;
   public readonly templates: MessagingTemplatesApi;
   public readonly templateProviders: MessagingTemplateProvidersApi;
+  public readonly pushCloud: MessagingPushCloudApi;
 
   constructor(client: HttpClient) {
     this.notifications = new MessagingNotificationsApi(client);
@@ -944,6 +1317,7 @@ export class MessagingApi {
     this.smsSendRules = new MessagingSmsSendRulesApi(client);
     this.templates = new MessagingTemplatesApi(client);
     this.templateProviders = new MessagingTemplateProvidersApi(client);
+    this.pushCloud = new MessagingPushCloudApi(client);
   }
 
 }

@@ -121,7 +121,11 @@ fn problem_code(status: StatusCode) -> i64 {
     }
 }
 
-pub(crate) fn problem_response(status: StatusCode, title: &str, detail: impl Into<String>) -> Response {
+pub(crate) fn problem_response(
+    status: StatusCode,
+    title: &str,
+    detail: impl Into<String>,
+) -> Response {
     let mut response = Json(json!({
         "type": "about:blank",
         "title": title,
@@ -142,7 +146,7 @@ pub(crate) fn problem_response(status: StatusCode, title: &str, detail: impl Int
 pub(crate) fn resource_response(status: StatusCode, item: Value) -> Response {
     let mut response = Json(json!({
         "code": 0,
-        "data": { "item": item },
+        "data": { "item": item, "requestId": uuid() },
         "traceId": uuid(),
     }))
     .into_response();

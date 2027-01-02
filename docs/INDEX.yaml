@@ -4,5 +4,11 @@ repository: messaging
 canon:
   prd: docs/product/prd/PRD.md
   techArchitecture: docs/architecture/tech/TECH_ARCHITECTURE.md
-entries: []
+entries:
+  - path: docs/product/requirements/REQ-2027-0102-cloud-push.md
+    title: Multi-Tenant Cloud Push Requirement
+    kind: requirement
+  - path: docs/architecture/decisions/ADR-20270102-cloud-push-architecture.md
+    title: Cloud Push Bounded Context Architecture Decision
+    kind: adr
 domains: []

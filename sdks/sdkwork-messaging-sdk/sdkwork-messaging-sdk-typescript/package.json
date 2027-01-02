@@ -1,0 +1,37 @@
+{
+  "name": "@sdkwork/messaging-sdk",
+  "version": "0.1.1",
+  "description": "SDKWork sdkwork-messaging-sdk composed consumer facade for the cloud push Open API.",
+  "type": "module",
+  "private": false,
+  "main": "./src/index.ts",
+  "module": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "dependencies": {
+    "@sdkwork/sdk-common": "^1.0.2",
+    "@sdkwork/utils": "^0.11.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "files": [
+    "src",
+    "dist",
+    "composed",
+    "generated/server-openapi/dist",
+    "generated/server-openapi/src",
+    "generated/server-openapi/sdkwork-sdk.json",
+    "generated/server-openapi/README.md",
+    "generated/server-openapi/LICENSE",
+    "README.md",
+    "LICENSE"
+  ]
+}

@@ -4,13 +4,14 @@ use async_trait::async_trait;
 
 use crate::domain::{
     ApplicationPatchRecord, CredentialAuthRecord, DeliveryResultRecord, EndpointDeliveryRecord,
-    EndpointFilter, EndpointPatchRecord, MessageFilter, NewApplicationRecord, NewCredentialRecord,
-    NewDeliveryRecord, NewEndpointRecord, NewMessageRecord, NewProviderAccountRecord,
-    NewReceiptRecord, NewTemplateRecord as TemplateRecord, ProviderAccountSecretRecord,
-    PushAdminSubject, PushApplicationView, PushCredentialView, PushDashboardView,
-    PushDeliveryView, PushEndpointView, PushEnvironmentView, PushMessageView, PushPage,
-    PushProviderAccountView, PushScope, PushTargetSpec, PushTemplateView, PushUsageView,
-    UpdateProviderAccountRecord, UpdateTemplateRecord,
+    EndpointFilter, EndpointPatchRecord, EnvironmentPatchRecord, MessageFilter,
+    NewApplicationRecord, NewCredentialRecord, NewDeliveryRecord, NewEndpointRecord,
+    NewMessageRecord, NewProviderAccountRecord, NewReceiptRecord,
+    NewTemplateRecord as TemplateRecord, ProviderAccountSecretRecord, PushAdminSubject,
+    PushApplicationView, PushCredentialView, PushDashboardView, PushDeliveryView, PushEndpointView,
+    PushEnvironmentView, PushMessageView, PushPage, PushProviderAccountView, PushScope,
+    PushTargetSpec, PushTemplateView, PushUsageView, UpdateProviderAccountRecord,
+    UpdateTemplateRecord,
 };
 
 /// Storage port implemented by the SQLx repository.
@@ -61,13 +62,12 @@ pub trait PushStore: Send + Sync {
         application_id: &str,
     ) -> Result<Vec<PushEnvironmentView>, crate::error::PushError>;
 
-    /// Enables or disables one environment.
-    async fn set_environment_enabled(
+    /// Updates one environment's enabled flag and/or commercial limits.
+    async fn update_environment(
         &self,
         subject: &PushAdminSubject,
         scope: &PushScope,
-        enabled: bool,
-        expected_version: Option<&str>,
+        patch: &EnvironmentPatchRecord,
     ) -> Result<PushEnvironmentView, crate::error::PushError>;
 
     /// Lists credentials for one app/environment.
@@ -310,12 +310,51 @@ pub trait PushStore: Send + Sync {
         message_id: &str,
     ) -> Result<PushMessageView, crate::error::PushError>;
 
-    /// Stores a receipt and advances the matching delivery state.
+    /// Stores a receipt and advances the matching delivery state. Returns
+    /// `true` when this `(delivery, event_type)` receipt is new, or `false`
+    /// when it was a duplicate replay and no counters should change.
     async fn record_receipt(
         &self,
         scope: &PushScope,
         record: &NewReceiptRecord,
-    ) -> Result<(), crate::error::PushError>;
+    ) -> Result<bool, crate::error::PushError>;
+
+    /// Claims due scheduled messages with a worker lease.
+    async fn claim_due_messages(
+        &self,
+        limit: i64,
+        lock_owner: &str,
+    ) -> Result<Vec<crate::domain::ScheduledMessageRecord>, crate::error::PushError>;
+
+    /// Atomically enqueues deliveries for a claimed scheduled message and moves
+    /// the message out of `sending`.
+    async fn enqueue_message_deliveries(
+        &self,
+        scope: &PushScope,
+        message_id: &str,
+        deliveries: &[NewDeliveryRecord],
+    ) -> Result<PushMessageView, crate::error::PushError>;
+
+    /// Marks a claimed message as failed when it cannot be prepared for
+    /// delivery (invalid stored target, no active endpoints, etc.).
+    async fn fail_message(
+        &self,
+        scope: &PushScope,
+        message_id: &str,
+        failure_code: &str,
+        failure_message: &str,
+    ) -> Result<PushMessageView, crate::error::PushError>;
+
+    /// Claims due queued deliveries with a worker lease.
+    async fn claim_due_deliveries(
+        &self,
+        limit: i64,
+        lock_owner: &str,
+    ) -> Result<Vec<crate::domain::DueDeliveryRecord>, crate::error::PushError>;
+
+    /// Deletes terminal messages past their environment's retention window
+    /// (cascading deliveries and receipts) and returns the deleted count.
+    async fn purge_expired_messages(&self, limit: i64) -> Result<u64, crate::error::PushError>;
 
     /// Increments a usage metric for the current period.
     async fn increment_usage(
@@ -331,6 +370,13 @@ pub trait PushStore: Send + Sync {
         scope: &PushScope,
         period: &str,
     ) -> Result<PushUsageView, crate::error::PushError>;
+
+    /// Builds a monthly usage export with per-day activity for billing.
+    async fn usage_export(
+        &self,
+        scope: &PushScope,
+        period: &str,
+    ) -> Result<crate::domain::PushUsageExportView, crate::error::PushError>;
 
     /// Computes the dashboard for the last `days` days.
     async fn dashboard(

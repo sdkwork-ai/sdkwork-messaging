@@ -21,6 +21,36 @@ const HTTP_ROUTES: &[HttpRoute] = &[
         "messaging.verificationCodes.verify",
     )
     .with_idempotent(true),
+    HttpRoute::dual_token(
+        HttpMethod::Get,
+        "/app/v3/api/messaging/push/devices",
+        "messaging",
+        "pushDevices.my.list",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Post,
+        "/app/v3/api/messaging/push/devices",
+        "messaging",
+        "pushDevices.my.register",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Patch,
+        "/app/v3/api/messaging/push/devices/{deviceId}",
+        "messaging",
+        "pushDevices.my.update",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Delete,
+        "/app/v3/api/messaging/push/devices/{deviceId}",
+        "messaging",
+        "pushDevices.my.unregister",
+    ),
+    HttpRoute::dual_token(
+        HttpMethod::Post,
+        "/app/v3/api/messaging/push/receipts",
+        "messaging",
+        "pushReceipts.create",
+    ),
 ];
 
 pub fn app_route_manifest() -> HttpRouteManifest {
@@ -38,7 +68,10 @@ mod tests {
 
     #[test]
     fn verification_routes_are_credential_entry_bootstrap() {
-        for route in route_definitions() {
+        for route in route_definitions()
+            .iter()
+            .filter(|route| route.path.contains("/verification_codes"))
+        {
             assert_eq!(
                 route.auth,
                 RouteAuth::CredentialEntryBootstrap,

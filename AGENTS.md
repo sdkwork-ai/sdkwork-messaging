@@ -15,6 +15,9 @@ Canonical SDKWORK specs path from this root:
 - `../sdkwork-specs/AGENTS_SPEC.md`
 - `../sdkwork-specs/CODE_STYLE_SPEC.md`
 - `../sdkwork-specs/NAMING_SPEC.md`
+- `../sdkwork-specs/PNPM_SCRIPT_SPEC.md`
+- `../sdkwork-specs/GITHUB_WORKFLOW_SPEC.md`
+- `../sdkwork-specs/SOURCE_CONFIG_SPEC.md`
 
 Do not copy root standard text into this repository. If these relative paths do not resolve, stop and report the broken workspace layout.
 

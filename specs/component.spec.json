@@ -59,6 +59,16 @@
       "file": "CERTIFICATE_SPEC.md",
       "path": "../sdkwork-specs/CERTIFICATE_SPEC.md",
       "purpose": "Certificate inventory, wildcard coverage key, issuance, renewal, and TLS serving rules."
+    },
+    {
+      "file": "OPEN_LIBS_SPEC.md",
+      "path": "../sdkwork-specs/OPEN_LIBS_SPEC.md",
+      "purpose": "Single-gateway rule for third-party push provider integrations through sdkwork-open-libs."
+    },
+    {
+      "file": "OPEN_PLATFORM_STANDARD.md",
+      "path": "../sdkwork-open-libs/specs/OPEN_PLATFORM_STANDARD.md",
+      "purpose": "Consumer rules for sdkwork-open-libs platform adapters."
     }
   ],
   "contracts": {

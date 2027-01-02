@@ -231,7 +231,10 @@ async fn template_seed_profile_covers_every_business_area_and_is_idempotent() {
             .fetch_one(&pool)
             .await
             .expect("count required template");
-            assert_eq!(found, 1, "missing required SMS template `{code}` ({uuid_prefix})");
+            assert_eq!(
+                found, 1,
+                "missing required SMS template `{code}` ({uuid_prefix})"
+            );
         }
     }
 
@@ -244,7 +247,10 @@ async fn template_seed_profile_covers_every_business_area_and_is_idempotent() {
     .fetch_one(&pool)
     .await
     .expect("count per locale");
-    assert_eq!(zh_count, en_count, "active locales must carry the same SMS catalog");
+    assert_eq!(
+        zh_count, en_count,
+        "active locales must carry the same SMS catalog"
+    );
 
     // 4. Marketing templates carry an opt-out instruction; others never do.
     let marketing_without_opt_out: Vec<String> = sqlx::query_scalar(
@@ -314,7 +320,10 @@ async fn template_seed_profile_covers_every_business_area_and_is_idempotent() {
     .fetch_one(&pool)
     .await
     .expect("check provider bindings");
-    assert_eq!(templates_without_binding, 0, "every seeded template needs a provider binding");
+    assert_eq!(
+        templates_without_binding, 0,
+        "every seeded template needs a provider binding"
+    );
     assert_eq!(
         sms_bindings_pending, sms_total,
         "every SMS template must await its provider template id"

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "name": "sdkwork-messaging-sdk",
+  "type": "sdk-family",
+  "domain": "messaging",
+  "apiAuthority": "sdkwork-messaging-open-api",
+  "apiPrefix": "/messaging/v3/api",
+  "sdkType": "custom",
+  "languages": [
+    "typescript"
+  ],
+  "generator": {
+    "package": "@sdkwork/sdk-generator",
+    "entrypoint": "D:\\sdkwork-space\\sdkwork-sdk-generator\\bin\\sdkgen.js",
+    "standardProfile": "sdkwork-v3"
+  },
+  "contracts": {
+    "sdkDependencies": []
+  },
+  "auth": {
+    "mode": "api-key",
+    "requestIdOwnership": "server"
+  }
+}

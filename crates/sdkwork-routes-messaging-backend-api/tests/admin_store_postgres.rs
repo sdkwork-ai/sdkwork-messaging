@@ -141,6 +141,7 @@ fn email_account_command(
         secret: Some("secret-1".to_owned()),
         enabled: true,
         receive_enabled: false,
+        provider_account_id: None,
     }
 }
 
@@ -303,6 +304,7 @@ async fn account_update_enforces_optimistic_concurrency() {
         secret: None,
         enabled: true,
         receive_enabled: true,
+        provider_account_id: None,
         expected_version: account.version.clone(),
     };
     let updated = test
@@ -329,6 +331,7 @@ async fn account_update_enforces_optimistic_concurrency() {
         secret: None,
         enabled: true,
         receive_enabled: false,
+        provider_account_id: None,
         expected_version: account.version.clone(),
     };
     let conflict = test
@@ -456,6 +459,7 @@ async fn sms_signature_unique_and_secret_mask_roundtrip() {
         config: serde_json::json!({ "accessKeyId": "AKID", "region": "cn-hangzhou" }),
         secret: Some("sms-secret".to_owned()),
         enabled: true,
+        provider_account_id: None,
     };
     let account = test
         .store
@@ -473,6 +477,7 @@ async fn sms_signature_unique_and_secret_mask_roundtrip() {
                 account_id: account.id.clone(),
                 sign_name: "签名A".to_owned(),
                 enabled: true,
+                provider_account_id: None,
             },
             "it-key",
         )
@@ -487,6 +492,7 @@ async fn sms_signature_unique_and_secret_mask_roundtrip() {
                 account_id: account.id.clone(),
                 sign_name: "签名A".to_owned(),
                 enabled: true,
+                provider_account_id: None,
             },
             "it-key",
         )
@@ -503,6 +509,7 @@ async fn sms_signature_unique_and_secret_mask_roundtrip() {
                 config: serde_json::json!({}),
                 secret: None,
                 enabled: true,
+                provider_account_id: None,
             },
             "it-key",
         )

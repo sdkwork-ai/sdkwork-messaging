@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { MESSAGING_SMS_ENDPOINTS } from "./generated/messagingProviderEndpoints";
+import { MESSAGING_SMS_ENDPOINTS } from "@sdkwork/messaging-pc-core";
 
 import {
   SMS_PROVIDER_CATALOG,

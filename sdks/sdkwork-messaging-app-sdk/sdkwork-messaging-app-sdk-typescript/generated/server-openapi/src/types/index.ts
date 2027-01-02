@@ -5,9 +5,18 @@ export type { MessagingAnnouncementReceiptResponse } from './messaging-announcem
 export type { MessagingNotification } from './messaging-notification';
 export type { MessagingNotificationListResponse } from './messaging-notification-list-response';
 export type { MessagingNotificationReceiptResponse } from './messaging-notification-receipt-response';
+export type { MessagingPushAppDeviceRegisterRequest } from './messaging-push-app-device-register-request';
+export type { MessagingPushAppDeviceUpdateRequest } from './messaging-push-app-device-update-request';
 export type { MessagingPushDeviceRegisterRequest } from './messaging-push-device-register-request';
 export type { MessagingPushDeviceResponse } from './messaging-push-device-response';
 export type { MessagingPushDeviceUnregisterResponse } from './messaging-push-device-unregister-response';
+export type { MessagingPushEndpoint } from './messaging-push-endpoint';
+export type { MessagingPushEndpointListResponse } from './messaging-push-endpoint-list-response';
+export type { MessagingPushEndpointResponse } from './messaging-push-endpoint-response';
+export type { MessagingPushPageInfo } from './messaging-push-page-info';
+export type { MessagingPushReceiptRequest } from './messaging-push-receipt-request';
+export type { MessagingPushReceiptResponse } from './messaging-push-receipt-response';
+export type { MessagingPushReceiptResult } from './messaging-push-receipt-result';
 export type { MessagingVerificationCodeCreateRequest } from './messaging-verification-code-create-request';
 export type { MessagingVerificationCodeResponse } from './messaging-verification-code-response';
 export type { MessagingVerificationCodeVerifyRequest } from './messaging-verification-code-verify-request';
@@ -30,3 +39,7 @@ export type { AnnouncementsAcknowledgeResponse } from './announcements-acknowled
 export type { PushDevicesCreateResponse201 } from './push-devices-create-response201';
 export type { VerificationCodesCreateResponse201 } from './verification-codes-create-response201';
 export type { VerificationCodesVerifyResponse } from './verification-codes-verify-response';
+export type { PushDevicesMyListResponse } from './push-devices-my-list-response';
+export type { PushDevicesMyCreateResponse201 } from './push-devices-my-create-response201';
+export type { PushDevicesMyUpdateResponse } from './push-devices-my-update-response';
+export type { PushReceiptsCreateResponse201 } from './push-receipts-create-response201';

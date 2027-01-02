@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "kind": "sdkwork.sdk.capabilities",
   "templateVersion": "1",
-  "sourceFingerprint": "sha256:32633ff2ce98fa1d9d4eb6508952e3ab8df3837514fb41951246a21a490587d1",
+  "sourceFingerprint": "sha256:2ffc46e14b74150c7c1d2d1ae308c3a3e1028cb3cbe9b57738a083ca5bf4fd86",
   "generatedBy": "sdkwork-specs/tools/sync-sdk-docs.mjs",
   "sdkFamily": "sdkwork-messaging-backend-sdk",
   "sdkName": "sdkwork-messaging-backend-sdk",
@@ -289,6 +289,333 @@
           "path": "/backend/v3/api/messaging/outbound_messages",
           "auth": "dual-token",
           "summary": "messaging.outboundMessages.send"
+        }
+      ]
+    },
+    {
+      "name": "messaging.pushCloud.applications",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "pushCloud.applications.list",
+          "callPath": "messaging.pushCloud.applications.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/push/applications",
+          "auth": "dual-token",
+          "summary": "pushCloud.applications.list"
+        },
+        {
+          "operationId": "pushCloud.applications.create",
+          "callPath": "messaging.pushCloud.applications.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/messaging/push/applications",
+          "auth": "dual-token",
+          "summary": "pushCloud.applications.create"
+        },
+        {
+          "operationId": "pushCloud.applications.retrieve",
+          "callPath": "messaging.pushCloud.applications.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}",
+          "auth": "dual-token",
+          "summary": "pushCloud.applications.retrieve"
+        },
+        {
+          "operationId": "pushCloud.applications.update",
+          "callPath": "messaging.pushCloud.applications.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}",
+          "auth": "dual-token",
+          "summary": "pushCloud.applications.update"
+        }
+      ]
+    },
+    {
+      "name": "messaging.pushCloud.credentials",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "pushCloud.credentials.list",
+          "callPath": "messaging.pushCloud.credentials.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/credentials",
+          "auth": "dual-token",
+          "summary": "pushCloud.credentials.list"
+        },
+        {
+          "operationId": "pushCloud.credentials.create",
+          "callPath": "messaging.pushCloud.credentials.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/credentials",
+          "auth": "dual-token",
+          "summary": "pushCloud.credentials.create"
+        },
+        {
+          "operationId": "pushCloud.credentials.revoke",
+          "callPath": "messaging.pushCloud.credentials.revoke",
+          "action": "revoke",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/credentials/{credentialId}/revoke",
+          "auth": "dual-token",
+          "summary": "pushCloud.credentials.revoke"
+        },
+        {
+          "operationId": "pushCloud.credentials.rotate",
+          "callPath": "messaging.pushCloud.credentials.rotate",
+          "action": "rotate",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/credentials/{credentialId}/rotate",
+          "auth": "dual-token",
+          "summary": "pushCloud.credentials.rotate"
+        }
+      ]
+    },
+    {
+      "name": "messaging.pushCloud.devices",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "pushCloud.devices.list",
+          "callPath": "messaging.pushCloud.devices.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/devices",
+          "auth": "dual-token",
+          "summary": "pushCloud.devices.list"
+        },
+        {
+          "operationId": "pushCloud.devices.delete",
+          "callPath": "messaging.pushCloud.devices.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/devices/{deviceId}",
+          "auth": "dual-token",
+          "summary": "pushCloud.devices.delete"
+        }
+      ]
+    },
+    {
+      "name": "messaging.pushCloud.environments",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "pushCloud.environments.list",
+          "callPath": "messaging.pushCloud.environments.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}/environments",
+          "auth": "dual-token",
+          "summary": "pushCloud.environments.list"
+        },
+        {
+          "operationId": "pushCloud.environments.update",
+          "callPath": "messaging.pushCloud.environments.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}",
+          "auth": "dual-token",
+          "summary": "pushCloud.environments.update"
+        }
+      ]
+    },
+    {
+      "name": "messaging.pushCloud.messages",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "pushCloud.messages.list",
+          "callPath": "messaging.pushCloud.messages.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/messages",
+          "auth": "dual-token",
+          "summary": "pushCloud.messages.list"
+        },
+        {
+          "operationId": "pushCloud.messages.create",
+          "callPath": "messaging.pushCloud.messages.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/messages",
+          "auth": "dual-token",
+          "summary": "pushCloud.messages.send"
+        },
+        {
+          "operationId": "pushCloud.messages.retrieve",
+          "callPath": "messaging.pushCloud.messages.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/messages/{messageId}",
+          "auth": "dual-token",
+          "summary": "pushCloud.messages.retrieve"
+        },
+        {
+          "operationId": "pushCloud.messages.cancel",
+          "callPath": "messaging.pushCloud.messages.cancel",
+          "action": "cancel",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/messages/{messageId}/cancel",
+          "auth": "dual-token",
+          "summary": "pushCloud.messages.cancel"
+        }
+      ]
+    },
+    {
+      "name": "messaging.pushCloud.messages.deliveries",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "pushCloud.messages.deliveries.list",
+          "callPath": "messaging.pushCloud.messages.deliveries.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/messages/{messageId}/deliveries",
+          "auth": "dual-token",
+          "summary": "pushCloud.messages.deliveries.list"
+        }
+      ]
+    },
+    {
+      "name": "messaging.pushCloud.providers",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "pushCloud.providers.list",
+          "callPath": "messaging.pushCloud.providers.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/push/providers",
+          "auth": "dual-token",
+          "summary": "pushCloud.providers.list"
+        }
+      ]
+    },
+    {
+      "name": "messaging.pushCloud.providers.accounts",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "pushCloud.providers.accounts.list",
+          "callPath": "messaging.pushCloud.providers.accounts.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/providers",
+          "auth": "dual-token",
+          "summary": "pushCloud.providers.accounts.list"
+        },
+        {
+          "operationId": "pushCloud.providers.accounts.create",
+          "callPath": "messaging.pushCloud.providers.accounts.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/providers",
+          "auth": "dual-token",
+          "summary": "pushCloud.providers.accounts.create"
+        },
+        {
+          "operationId": "pushCloud.providers.accounts.update",
+          "callPath": "messaging.pushCloud.providers.accounts.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/providers/{providerAccountId}",
+          "auth": "dual-token",
+          "summary": "pushCloud.providers.accounts.update"
+        },
+        {
+          "operationId": "pushCloud.providers.accounts.delete",
+          "callPath": "messaging.pushCloud.providers.accounts.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/providers/{providerAccountId}",
+          "auth": "dual-token",
+          "summary": "pushCloud.providers.accounts.delete"
+        }
+      ]
+    },
+    {
+      "name": "messaging.pushCloud.stats",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "pushCloud.stats.retrieve",
+          "callPath": "messaging.pushCloud.stats.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/stats",
+          "auth": "dual-token",
+          "summary": "pushCloud.stats.retrieve"
+        }
+      ]
+    },
+    {
+      "name": "messaging.pushCloud.templates",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "pushCloud.templates.list",
+          "callPath": "messaging.pushCloud.templates.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/templates",
+          "auth": "dual-token",
+          "summary": "pushCloud.templates.list"
+        },
+        {
+          "operationId": "pushCloud.templates.create",
+          "callPath": "messaging.pushCloud.templates.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/templates",
+          "auth": "dual-token",
+          "summary": "pushCloud.templates.create"
+        },
+        {
+          "operationId": "pushCloud.templates.update",
+          "callPath": "messaging.pushCloud.templates.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/templates/{templateId}",
+          "auth": "dual-token",
+          "summary": "pushCloud.templates.update"
+        },
+        {
+          "operationId": "pushCloud.templates.delete",
+          "callPath": "messaging.pushCloud.templates.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/templates/{templateId}",
+          "auth": "dual-token",
+          "summary": "pushCloud.templates.delete"
+        }
+      ]
+    },
+    {
+      "name": "messaging.pushCloud.usage",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "pushCloud.usage.retrieve",
+          "callPath": "messaging.pushCloud.usage.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/usage",
+          "auth": "dual-token",
+          "summary": "pushCloud.usage.retrieve"
+        },
+        {
+          "operationId": "pushCloud.usage.list",
+          "callPath": "messaging.pushCloud.usage.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/usage/export",
+          "auth": "dual-token",
+          "summary": "pushCloud.usage.export"
         }
       ]
     },

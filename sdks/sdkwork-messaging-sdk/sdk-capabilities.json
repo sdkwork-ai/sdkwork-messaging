@@ -1,0 +1,237 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.sdk.capabilities",
+  "templateVersion": "1",
+  "sourceFingerprint": "sha256:dd58af1f54961f84a0efe5e6a69a5e24b50599494a5dcea846f650417e25ad17",
+  "generatedBy": "sdkwork-specs/tools/sync-sdk-docs.mjs",
+  "sdkFamily": "sdkwork-messaging-sdk",
+  "sdkName": "sdkwork-messaging-sdk",
+  "title": "SDKWork Messaging Cloud Push Open API",
+  "sdkOwner": "sdkwork-messaging",
+  "apiAuthority": "sdkwork-messaging-open-api",
+  "apiPrefix": "/messaging/v3/api",
+  "surface": "open-api",
+  "protocol": "http-openapi",
+  "authModes": [
+    "api-key"
+  ],
+  "primaryClient": null,
+  "packageName": "@sdkwork/messaging-sdk",
+  "languages": [
+    {
+      "language": "typescript",
+      "packageName": "@sdkwork/messaging-sdk",
+      "transportPackageName": "sdkwork-messaging-sdk-generated-typescript",
+      "workspace": "sdkwork-messaging-sdk-typescript",
+      "generatedOutput": "sdkwork-messaging-sdk-typescript/generated/server-openapi",
+      "generatedReadme": "sdkwork-messaging-sdk-typescript/generated/server-openapi/README.md",
+      "install": "npm install @sdkwork/messaging-sdk",
+      "status": "materialized",
+      "version": "1.5.0"
+    }
+  ],
+  "resources": [
+    {
+      "name": "push.pushDevices",
+      "tag": "push",
+      "operations": [
+        {
+          "operationId": "pushDevices.list",
+          "callPath": "push.pushDevices.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/messaging/v3/api/push/devices",
+          "auth": "api-key",
+          "summary": "pushDevices.list"
+        },
+        {
+          "operationId": "pushDevices.create",
+          "callPath": "push.pushDevices.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/messaging/v3/api/push/devices",
+          "auth": "api-key",
+          "summary": "pushDevices.register"
+        },
+        {
+          "operationId": "pushDevices.retrieve",
+          "callPath": "push.pushDevices.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/messaging/v3/api/push/devices/{deviceId}",
+          "auth": "api-key",
+          "summary": "pushDevices.retrieve"
+        },
+        {
+          "operationId": "pushDevices.update",
+          "callPath": "push.pushDevices.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/messaging/v3/api/push/devices/{deviceId}",
+          "auth": "api-key",
+          "summary": "pushDevices.update"
+        },
+        {
+          "operationId": "pushDevices.delete",
+          "callPath": "push.pushDevices.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/messaging/v3/api/push/devices/{deviceId}",
+          "auth": "api-key",
+          "summary": "pushDevices.unregister"
+        }
+      ]
+    },
+    {
+      "name": "push.pushMessages",
+      "tag": "push",
+      "operations": [
+        {
+          "operationId": "pushMessages.list",
+          "callPath": "push.pushMessages.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/messaging/v3/api/push/messages",
+          "auth": "api-key",
+          "summary": "pushMessages.list"
+        },
+        {
+          "operationId": "pushMessages.create",
+          "callPath": "push.pushMessages.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/messaging/v3/api/push/messages",
+          "auth": "api-key",
+          "summary": "pushMessages.send"
+        },
+        {
+          "operationId": "pushMessages.retrieve",
+          "callPath": "push.pushMessages.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/messaging/v3/api/push/messages/{messageId}",
+          "auth": "api-key",
+          "summary": "pushMessages.retrieve"
+        },
+        {
+          "operationId": "pushMessages.cancel",
+          "callPath": "push.pushMessages.cancel",
+          "action": "cancel",
+          "httpMethod": "POST",
+          "path": "/messaging/v3/api/push/messages/{messageId}/cancel",
+          "auth": "api-key",
+          "summary": "pushMessages.cancel"
+        }
+      ]
+    },
+    {
+      "name": "push.pushMessages.deliveries",
+      "tag": "push",
+      "operations": [
+        {
+          "operationId": "pushMessages.deliveries.list",
+          "callPath": "push.pushMessages.deliveries.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/messaging/v3/api/push/messages/{messageId}/deliveries",
+          "auth": "api-key",
+          "summary": "pushMessages.deliveries.list"
+        }
+      ]
+    },
+    {
+      "name": "push.pushTemplates",
+      "tag": "push",
+      "operations": [
+        {
+          "operationId": "pushTemplates.list",
+          "callPath": "push.pushTemplates.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/messaging/v3/api/push/templates",
+          "auth": "api-key",
+          "summary": "pushTemplates.list"
+        },
+        {
+          "operationId": "pushTemplates.create",
+          "callPath": "push.pushTemplates.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/messaging/v3/api/push/templates",
+          "auth": "api-key",
+          "summary": "pushTemplates.create"
+        },
+        {
+          "operationId": "pushTemplates.update",
+          "callPath": "push.pushTemplates.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/messaging/v3/api/push/templates/{templateId}",
+          "auth": "api-key",
+          "summary": "pushTemplates.update"
+        },
+        {
+          "operationId": "pushTemplates.delete",
+          "callPath": "push.pushTemplates.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/messaging/v3/api/push/templates/{templateId}",
+          "auth": "api-key",
+          "summary": "pushTemplates.delete"
+        }
+      ]
+    },
+    {
+      "name": "push.pushUsage",
+      "tag": "push",
+      "operations": [
+        {
+          "operationId": "pushUsage.retrieve",
+          "callPath": "push.pushUsage.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/messaging/v3/api/push/usage",
+          "auth": "api-key",
+          "summary": "pushUsage.retrieve"
+        },
+        {
+          "operationId": "pushUsage.list",
+          "callPath": "push.pushUsage.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/messaging/v3/api/push/usage/export",
+          "auth": "api-key",
+          "summary": "pushUsage.export"
+        }
+      ]
+    }
+  ],
+  "dependencies": [],
+  "docs": {
+    "readme": "README.md",
+    "agents": "AGENTS.md",
+    "capabilities": "sdk-capabilities.json",
+    "skill": "skills/messaging-sdk-integration/SKILL.md",
+    "repoIndex": "sdks/README.md",
+    "generatedReadmes": [
+      "sdkwork-messaging-sdk-typescript/generated/server-openapi/README.md"
+    ]
+  },
+  "regenerate": {
+    "generate": null,
+    "syncDocs": "node ../sdkwork-specs/tools/sync-sdk-docs.mjs --repo .",
+    "checkDocs": "node ../sdkwork-specs/tools/check-sdk-docs-standard.mjs --repo .",
+    "verify": []
+  },
+  "constraints": [
+    "no-raw-http-for-missing-methods",
+    "no-generated-output-edits",
+    "no-local-dto-forks",
+    "no-manual-auth-headers",
+    "no-tenant-selector-parameters",
+    "no-client-generated-trace-id",
+    "no-dependency-api-regeneration",
+    "no-backend-sdk-outside-backend-admin",
+    "no-hardcoded-credentials"
+  ]
+}

@@ -628,7 +628,7 @@ async fn missing_template_binding_still_records_outbound_message() {
         )
         .await
         .expect("send must be recorded even without a synced binding");
-    assert_eq!(sent.id.is_empty(), false);
+    assert!(!sent.id.is_empty());
     assert_eq!(
         sent.status, "failed",
         "missing binding must fail the delivery attempt, recorded"

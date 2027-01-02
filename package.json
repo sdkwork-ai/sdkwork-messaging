@@ -23,6 +23,7 @@
     "sdk:materialize": "node sdks/materialize-messaging-v3-openapi-boundaries.mjs",
     "sdk:generate:app": "powershell -ExecutionPolicy Bypass -File sdks/sdkwork-messaging-app-sdk/bin/generate-sdk.ps1",
     "sdk:generate:backend": "powershell -ExecutionPolicy Bypass -File sdks/sdkwork-messaging-backend-sdk/bin/generate-sdk.ps1",
+    "sdk:generate:open": "powershell -ExecutionPolicy Bypass -File sdks/sdkwork-messaging-sdk/bin/generate-sdk.ps1",
     "db:materialize:contract": "node ../sdkwork-specs/tools/materialize-database-contract-from-baseline.mjs --root . --baseline database/ddl/baseline/postgres/0001_messaging_baseline.sql --module-id messaging --owner messaging-platform --prefixes messaging_ --engines postgres",
     "db:validate": "node ../sdkwork-specs/tools/check-database-framework-standard.mjs --root .",
     "db:plan": "cargo run --manifest-path ../sdkwork-database/Cargo.toml -p sdkwork-database-cli -- --app-root . plan",
@@ -80,7 +81,8 @@
     "domain": "messaging",
     "apiAuthorities": [
       "sdkwork-messaging-app-api",
-      "sdkwork-messaging-backend-api"
+      "sdkwork-messaging-backend-api",
+      "sdkwork-messaging-open-api"
     ]
   },
   "exports": {

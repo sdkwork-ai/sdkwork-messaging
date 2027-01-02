@@ -3,7 +3,7 @@
 App/client contract for in-app notifications, announcements, app push device registration, and verification codes.
 
 <!-- sdkwork:sdk-docs:start -->
-<!-- sdkwork-docs:hash=ab16f1120d91884ae1bbfe34cda70c25c2b34e6036daa31a29e524f4957102be template=1 -->
+<!-- sdkwork-docs:hash=da061f9277f77238001544fb181cf66a0e1e53580a1b047c0a6b26da79ef0090 template=1 -->
 ## SDK Capability Reference (Generated)
 
 > Generated from `sdk-manifest.json`, `specs/component.spec.json`, and the family OpenAPI contract by `sdkwork-specs/tools/sync-sdk-docs.mjs`. Do not edit this block by hand; run the sync command after regenerating the SDK.
@@ -35,6 +35,11 @@ App/client contract for in-app notifications, announcements, app push device reg
 | `messaging.pushDevices` | `delete` | `DELETE /app/v3/api/messaging/push_devices/{deviceId}` | dual-token | `messaging.pushDevices.delete` | messaging.pushDevices.unregister |
 | `messaging.verificationCodes` | `create` | `POST /app/v3/api/messaging/verification_codes` | credential-entry-bootstrap | `messaging.verificationCodes.create` | messaging.verificationCodes.create |
 | `messaging.verificationCodes` | `verify` | `POST /app/v3/api/messaging/verification_codes/verify` | credential-entry-bootstrap | `messaging.verificationCodes.verify` | messaging.verificationCodes.verify |
+| `messaging.pushDevices.my` | `list` | `GET /app/v3/api/messaging/push/devices` | dual-token | `messaging.pushDevices.my.list` | pushDevices.my.list |
+| `messaging.pushDevices.my` | `create` | `POST /app/v3/api/messaging/push/devices` | dual-token | `messaging.pushDevices.my.create` | pushDevices.my.register |
+| `messaging.pushDevices.my` | `update` | `PATCH /app/v3/api/messaging/push/devices/{deviceId}` | dual-token | `messaging.pushDevices.my.update` | pushDevices.my.update |
+| `messaging.pushDevices.my` | `delete` | `DELETE /app/v3/api/messaging/push/devices/{deviceId}` | dual-token | `messaging.pushDevices.my.delete` | pushDevices.my.unregister |
+| `messaging.pushReceipts` | `create` | `POST /app/v3/api/messaging/push/receipts` | dual-token | `messaging.pushReceipts.create` | pushReceipts.create |
 
 ### Language Packages
 

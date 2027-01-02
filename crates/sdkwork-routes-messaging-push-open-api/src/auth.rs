@@ -2,7 +2,9 @@
 
 use async_trait::async_trait;
 use sdkwork_messaging_push_service::domain::PushScope;
-use sdkwork_messaging_push_service::{PushError, PushErrorKind, PushService, VerifiedPushCredential};
+use sdkwork_messaging_push_service::{
+    PushError, PushErrorKind, PushService, VerifiedPushCredential,
+};
 use sdkwork_web_core::{
     WebAuthLevel, WebDeploymentMode, WebEnvironment, WebFrameworkError, WebLoginScope,
     WebRequestContextResolver, WebRequestPrincipal, WebSubjectType,
@@ -28,7 +30,10 @@ impl WebRequestContextResolver for PushOpenApiResolver {
         true
     }
 
-    async fn resolve_api_key(&self, raw_api_key: &str) -> Result<WebRequestPrincipal, WebFrameworkError> {
+    async fn resolve_api_key(
+        &self,
+        raw_api_key: &str,
+    ) -> Result<WebRequestPrincipal, WebFrameworkError> {
         let credential = self
             .service
             .verify_api_key(raw_api_key)
@@ -83,6 +88,7 @@ fn auth_error(error: PushError) -> WebFrameworkError {
         PushErrorKind::Forbidden => WebFrameworkError::forbidden(message),
         PushErrorKind::NotFound => WebFrameworkError::not_found(message),
         PushErrorKind::Conflict => WebFrameworkError::conflict(message),
+        PushErrorKind::TooManyRequests => WebFrameworkError::rate_limit_exceeded(message, 60),
         PushErrorKind::Unavailable => WebFrameworkError::dependency_unavailable(message),
         PushErrorKind::Internal => WebFrameworkError::internal_server_error(message),
     }

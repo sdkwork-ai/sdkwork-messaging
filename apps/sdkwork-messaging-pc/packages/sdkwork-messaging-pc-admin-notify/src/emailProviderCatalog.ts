@@ -23,7 +23,7 @@ import type {
   EmailSendTransport,
 } from "./emailAccountConfig";
 import type { MessagingEmailProvider, MessagingEmailSendScenario } from "./notifyAdminService";
-import { MESSAGING_EMAIL_API_BASE_URLS } from "./generated/messagingProviderEndpoints";
+import { MESSAGING_EMAIL_API_BASE_URLS } from "@sdkwork/messaging-pc-core";
 
 export interface EmailProviderReceivePreset {
   /** Preferred inbound protocol shipped by the provider. */

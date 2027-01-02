@@ -60,7 +60,7 @@
     },
     {
       "path": "src/api/messaging.ts",
-      "sha256": "73ae8f9e80836b224d2c7bac38f76bd369af624de633be9407c47756e2a7a72e"
+      "sha256": "2ec07f427b4ccc75ccf1708b42c99fce066ce5ebd59cf743d2ddf7fb56b06360"
     },
     {
       "path": "src/api/paths.ts",
@@ -72,7 +72,7 @@
     },
     {
       "path": "src/http/client.ts",
-      "sha256": "6c57a21ccb6093c5ed07b49bbe7f7bfef29dc23bbaef6f0c7430b00391227e56"
+      "sha256": "852d73b77fa3c1a57c6e0abf8900ca0d47e6a0b3ab33a66ee2801679ef2e2946"
     },
     {
       "path": "src/http/index.ts",
@@ -104,7 +104,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "96d868b0f478e7389c6b95bdc32df5bf93584643b8cf3553730c89bb31058d84"
+      "sha256": "c5eb74e11e250170e8a231f8006db46d07517c5a26cb2345edc6b1e86276a1b9"
     },
     {
       "path": "src/types/messaging-announcement-list-response.ts",
@@ -131,6 +131,14 @@
       "sha256": "339afe9b8cd7997dc8b8870af4c261daf673f8d0060904dd2c26bdf690a55129"
     },
     {
+      "path": "src/types/messaging-push-app-device-register-request.ts",
+      "sha256": "0f480822d97fc2527593d04fda1b78850985b4e1ee4b25ffc7490bc22d679342"
+    },
+    {
+      "path": "src/types/messaging-push-app-device-update-request.ts",
+      "sha256": "5b9050934c2ce8ef35a14b3ba69f4f7ab55a20affbb981429d559e384681b5c4"
+    },
+    {
       "path": "src/types/messaging-push-device-register-request.ts",
       "sha256": "b616caecdd39dde1e3b3a8143ea9f3eef3300c86ec63c6056835c0f1d3624ff7"
     },
@@ -141,6 +149,34 @@
     {
       "path": "src/types/messaging-push-device-unregister-response.ts",
       "sha256": "f62bc6704fbb95e41b8e362a41c49e980d9ea03dde858af098cbdb80f66d8f6a"
+    },
+    {
+      "path": "src/types/messaging-push-endpoint-list-response.ts",
+      "sha256": "c855764a2f7120dfc81592e1c3580c5972eb009b764f77e2cc0563910032c34e"
+    },
+    {
+      "path": "src/types/messaging-push-endpoint-response.ts",
+      "sha256": "704cf1bbf79da578e06305ac076251cc1e871f9191f5781ba8d6e693e6f0f046"
+    },
+    {
+      "path": "src/types/messaging-push-endpoint.ts",
+      "sha256": "a8531e3ec0c6377fbe9891e518e91151285809ebca209924f5b61fa6a4e837a3"
+    },
+    {
+      "path": "src/types/messaging-push-page-info.ts",
+      "sha256": "f545f0a61689d36d0967ad86c1c81c51cec08d8f81c6c42284e99df41d41e1bc"
+    },
+    {
+      "path": "src/types/messaging-push-receipt-request.ts",
+      "sha256": "e201255e082bbb0e4838064bcaa343401fafc314b90a33afbc9d0888950dac20"
+    },
+    {
+      "path": "src/types/messaging-push-receipt-response.ts",
+      "sha256": "5a75abbd45ecaee2e160f9c56b29dbdc9563478261efc0753d3bcc5474217415"
+    },
+    {
+      "path": "src/types/messaging-push-receipt-result.ts",
+      "sha256": "3709bfb6815e7824b70d6312c75df8e5d3d9a90d31c62210938294e2f2984a79"
     },
     {
       "path": "src/types/messaging-verification-code-create-request.ts",
@@ -177,6 +213,22 @@
     {
       "path": "src/types/push-devices-create-response201.ts",
       "sha256": "db3cb93e696de4a1b24b4a934abc968bc69262d4bb1e11c4dd52c44d0897f1ba"
+    },
+    {
+      "path": "src/types/push-devices-my-create-response201.ts",
+      "sha256": "0fd1844020fa0ecc1c5f012c7243d9dbd9f59b44554981808dbc53f640b07f1d"
+    },
+    {
+      "path": "src/types/push-devices-my-list-response.ts",
+      "sha256": "73905b31a1dcad751e74c1ae9dbbe12cbf53b8f2ae0fee5e5e4ab04173b02280"
+    },
+    {
+      "path": "src/types/push-devices-my-update-response.ts",
+      "sha256": "48a0694ae1fd3e1039a5c1eb68c6509dd67ec0571afc3fb2d180b660ea05cf44"
+    },
+    {
+      "path": "src/types/push-receipts-create-response201.ts",
+      "sha256": "840d699c912f435e5e7e109b4e24e2de0e02f6549c3f768581a46bcd5c8c3929"
     },
     {
       "path": "src/types/sdk-work-api-response.ts",

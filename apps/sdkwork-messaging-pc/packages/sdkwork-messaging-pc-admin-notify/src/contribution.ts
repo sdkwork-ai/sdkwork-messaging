@@ -1,4 +1,5 @@
 import {
+  Bell,
   Inbox,
   LayoutDashboard,
   Mail,
@@ -65,6 +66,12 @@ export const MESSAGING_ADMIN_MENU: SdkworkMessagingAdminNotifyMenu = {
           labelKey: "admin.menu.notify.overview",
           icon: LayoutDashboard,
           iconColor: "text-indigo-500",
+        },
+        {
+          path: "/admin/notify/push",
+          labelKey: "admin.menu.notify.push",
+          icon: Bell,
+          iconColor: "text-violet-500",
         },
       ],
     },
@@ -133,7 +140,8 @@ export interface SdkworkMessagingAdminNotifyRouteRecord {
     | "email-records"
     | "sms-records"
     | "email-templates"
-    | "sms-templates";
+    | "sms-templates"
+    | "push";
 }
 
 export const MESSAGING_ADMIN_ROUTE_RECORDS: readonly SdkworkMessagingAdminNotifyRouteRecord[] = [
@@ -147,6 +155,11 @@ export const MESSAGING_ADMIN_ROUTE_RECORDS: readonly SdkworkMessagingAdminNotify
     path: "notify/overview",
     requiredPermission: "cloudrouter.admin.access",
     screen: "overview",
+  },
+  {
+    path: "notify/push",
+    requiredPermission: "cloudrouter.admin.access",
+    screen: "push",
   },
   {
     path: "notify/email",
@@ -188,6 +201,7 @@ export interface SdkworkMessagingAdminNotifyPermissionHint {
 export const MESSAGING_ADMIN_PERMISSION_HINTS: readonly SdkworkMessagingAdminNotifyPermissionHint[] = [
   { pathPrefix: "/admin/notify", requiredPermission: "cloudrouter.admin.access" },
   { pathPrefix: "/admin/notify/overview", requiredPermission: "cloudrouter.admin.access" },
+  { pathPrefix: "/admin/notify/push", requiredPermission: "cloudrouter.admin.access" },
   { pathPrefix: "/admin/notify/email", requiredPermission: "cloudrouter.admin.access" },
   { pathPrefix: "/admin/notify/sms", requiredPermission: "cloudrouter.admin.access" },
   { pathPrefix: "/admin/notify/email-records", requiredPermission: "cloudrouter.admin.access" },

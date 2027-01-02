@@ -17,7 +17,7 @@
  */
 
 import type { MessagingEmailSendScenario, MessagingSmsProvider } from "./notifyAdminService";
-import { MESSAGING_SMS_ENDPOINTS } from "./generated/messagingProviderEndpoints";
+import { MESSAGING_SMS_ENDPOINTS } from "@sdkwork/messaging-pc-core";
 
 export interface SmsProviderFieldSpec {
   /** Config JSON key this field populates. */

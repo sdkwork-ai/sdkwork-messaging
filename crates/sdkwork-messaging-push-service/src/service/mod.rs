@@ -3,45 +3,47 @@
 
 mod providers;
 mod secret;
+mod worker;
 
 pub use providers::OpenLibsPushProviderFactory;
 pub use secret::AesGcmPushSecretCodec;
+pub use worker::{
+    push_worker_id, run_push_dispatch_worker, PushDispatchReport, PushDispatchWorkerConfig,
+};
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
-use std::time::Duration;
 
 use chrono::{DateTime, Datelike, Utc};
 use futures::stream::{self, StreamExt};
 use sdkwork_open::push::{
-    PushCredentialField, PushDeviceType, PushNotification, PushPlatform, PushPriority, PushProvider,
-    PushSendRequest, PushTarget, provider_registry, provider_supports,
+    provider_registry, provider_supports, PushCredentialField, PushDeviceType, PushNotification,
+    PushPlatform, PushPriority,
 };
 use sdkwork_utils_rust::{secure_compare, sha256_hash, uuid};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 
 use crate::domain::{
-    ApplicationPatchRecord, CreateApplicationCommand, CreateCredentialCommand,
-    CreateProviderAccountCommand, CreateTemplateCommand, DeliveryResultRecord,
-    EndpointDeliveryRecord, EndpointFilter, EndpointPatchRecord, MessageFilter,
-    NewApplicationRecord, NewCredentialRecord, NewDeliveryRecord, NewEndpointRecord,
-    NewMessageRecord, NewProviderAccountRecord, NewReceiptRecord, NewTemplateRecord,
-    PushAdminSubject, PushApplicationView, PushCredentialFieldView, PushCredentialView,
-    PushDashboardView, PushDeliveryView, PushEndpointView, PushEnvironmentView, PushMessageView,
-    PushOptions, PushPage, PushProviderAccountView, PushProviderCatalogItem, PushScope,
-    PushTargetSpec, PushTemplateView, PushUsageView, RecordReceiptCommand,
-    RegisterEndpointCommand, SendMessageCommand, UpdateApplicationCommand,
-    UpdateEndpointCommand, UpdateProviderAccountCommand, UpdateTemplateCommand, empty_object,
+    empty_object, ApplicationPatchRecord, CreateApplicationCommand, CreateCredentialCommand,
+    CreateProviderAccountCommand, CreateTemplateCommand, EndpointDeliveryRecord, EndpointFilter,
+    EndpointPatchRecord, EnvironmentPatchRecord, MessageFilter, NewApplicationRecord,
+    NewCredentialRecord, NewDeliveryRecord, NewEndpointRecord, NewMessageRecord,
+    NewProviderAccountRecord, NewReceiptRecord, NewTemplateRecord, PushAdminSubject,
+    PushApplicationView, PushCredentialFieldView, PushCredentialView, PushDashboardView,
+    PushDeliveryView, PushEndpointView, PushEnvironmentView, PushMessageView, PushOptions,
+    PushPage, PushProviderAccountView, PushProviderCatalogItem, PushScope, PushTargetSpec,
+    PushTemplateView, PushUsageView, RecordReceiptCommand, RegisterEndpointCommand,
+    SendMessageCommand, UpdateApplicationCommand, UpdateEndpointCommand, UpdateEnvironmentCommand,
+    UpdateProviderAccountCommand, UpdateTemplateCommand,
 };
-use crate::error::{PushError, validate_environment};
-use crate::ports::{
-    PushProviderFactory, PushSecretCodec, PushSecretContext, PushStore,
-};
+use crate::error::{validate_environment, PushError};
+use crate::ports::{PushProviderFactory, PushSecretCodec, PushSecretContext, PushStore};
 
 const DEFAULT_SCOPES: &[&str] = &["push.send", "push.read"];
 const MAX_FANOUT_ENDPOINTS: i64 = 5_000;
 const MAX_TOPICS_PER_ENDPOINT: usize = 20;
 const MAX_TOKEN_BYTES: usize = 8_192;
+const MAX_DISPATCH_ATTEMPTS: i64 = 5;
 
 /// Verified server API credential principal.
 #[derive(Clone, Debug)]
@@ -216,37 +218,76 @@ impl PushService {
         application_id: &str,
     ) -> Result<Vec<PushEnvironmentView>, PushError> {
         self.store
-            .list_environments(
-                subject.tenant_id,
-                subject.organization_id,
-                application_id,
-            )
+            .list_environments(subject.tenant_id, subject.organization_id, application_id)
             .await
     }
 
-    /// Enables or disables one environment.
+    /// Updates one environment's enabled state and/or commercial limits.
     ///
     /// # Errors
     ///
     /// Returns validation, not-found, or conflict errors.
-    pub async fn set_environment_enabled(
+    pub async fn update_environment(
         &self,
         subject: &PushAdminSubject,
         application_id: &str,
         environment: &str,
-        enabled: bool,
-        expected_version: Option<&str>,
+        command: &UpdateEnvironmentCommand,
     ) -> Result<PushEnvironmentView, PushError> {
         validate_environment(environment)?;
+        let monthly_message_quota = command
+            .monthly_message_quota
+            .as_deref()
+            .map(|value| validate_limit(value, "monthlyMessageQuota", 1_000_000_000_000))
+            .transpose()?;
+        let rate_limit_per_minute = command
+            .rate_limit_per_minute
+            .as_deref()
+            .map(|value| validate_limit(value, "rateLimitPerMinute", 1_000_000))
+            .transpose()?;
+        let message_retention_days = command
+            .message_retention_days
+            .as_deref()
+            .map(|value| validate_limit(value, "messageRetentionDays", 3_650))
+            .transpose()?;
+        if command.enabled.is_none()
+            && monthly_message_quota.is_none()
+            && rate_limit_per_minute.is_none()
+            && message_retention_days.is_none()
+        {
+            return Err(PushError::bad_request(
+                "at least one of enabled, monthlyMessageQuota, rateLimitPerMinute, or messageRetentionDays is required",
+            ));
+        }
         let scope = PushScope {
             tenant_id: subject.tenant_id,
             organization_id: subject.organization_id,
             application_id: application_id.to_string(),
             environment: environment.to_string(),
         };
-        self.store
-            .set_environment_enabled(subject, &scope, enabled, expected_version)
-            .await
+        let patch = EnvironmentPatchRecord {
+            enabled: command.enabled,
+            monthly_message_quota,
+            rate_limit_per_minute,
+            message_retention_days,
+            expected_version: command.expected_version.clone(),
+        };
+        self.store.update_environment(subject, &scope, &patch).await
+    }
+
+    /// Runs one bounded retention sweep, deleting terminal messages past their
+    /// environment retention window together with deliveries and receipts.
+    ///
+    /// # Errors
+    ///
+    /// Returns validation or storage errors.
+    pub async fn purge_expired_messages(&self, batch_size: i64) -> Result<u64, PushError> {
+        if !(1..=200).contains(&batch_size) {
+            return Err(PushError::bad_request(
+                "batchSize must be between 1 and 200",
+            ));
+        }
+        self.store.purge_expired_messages(batch_size).await
     }
 
     // ------------------------------------------------------------- credentials
@@ -329,7 +370,9 @@ impl PushService {
             .find(|item| item.credential_id == credential_id)
             .ok_or_else(|| PushError::not_found("credential not found"))?;
         if existing.status != "active" {
-            return Err(PushError::conflict("only an active credential can be rotated"));
+            return Err(PushError::conflict(
+                "only an active credential can be rotated",
+            ));
         }
         let (prefix, plaintext) = new_server_key();
         let record = NewCredentialRecord {
@@ -432,10 +475,9 @@ impl PushService {
             .build(&provider, &command.config, &command.secret)?;
         let secret_json = serde_json::to_string(&command.secret)
             .map_err(|error| PushError::bad_request(format!("invalid secret: {error}")))?;
-        let encoded = self.secret_codec.encode(
-            &secret_context(scope, "provider_account"),
-            &secret_json,
-        )?;
+        let encoded = self
+            .secret_codec
+            .encode(&secret_context(scope, "provider_account"), &secret_json)?;
         let record = NewProviderAccountRecord {
             provider_account_id: new_id("prov"),
             provider,
@@ -471,7 +513,9 @@ impl PushService {
             .await?;
         let secret = if let Some(secret) = &command.secret {
             validate_secret_object(secret)?;
-            let _ = self.provider_factory.build(&current.provider, &command.config, secret)?;
+            let _ = self
+                .provider_factory
+                .build(&current.provider, &command.config, secret)?;
             Some(secret.clone())
         } else {
             let plaintext = self.secret_codec.decode(
@@ -481,7 +525,9 @@ impl PushService {
             )?;
             let existing: Value = serde_json::from_str(&plaintext)
                 .map_err(|_| PushError::unavailable("stored provider secret is invalid"))?;
-            let _ = self.provider_factory.build(&current.provider, &command.config, &existing)?;
+            let _ = self
+                .provider_factory
+                .build(&current.provider, &command.config, &existing)?;
             None
         };
         let encoded = secret
@@ -567,7 +613,8 @@ impl PushService {
             )));
         }
         let topics = validate_topics(&command.topics)?;
-        let package_name = validate_optional_text(command.package_name.as_deref(), "packageName", 256)?;
+        let package_name =
+            validate_optional_text(command.package_name.as_deref(), "packageName", 256)?;
         let locale = validate_optional_text(command.locale.as_deref(), "locale", 32)?;
         let timezone = validate_optional_text(command.timezone.as_deref(), "timezone", 64)?;
         let app_version = validate_optional_text(command.app_version.as_deref(), "appVersion", 64)?;
@@ -580,9 +627,7 @@ impl PushService {
             let existing = self.store.get_endpoint(scope, endpoint_id).await?;
             if let Some(owner) = owner_filter {
                 if existing.external_user_id != owner {
-                    return Err(PushError::forbidden(
-                        "endpoint belongs to a different user",
-                    ));
+                    return Err(PushError::forbidden("endpoint belongs to a different user"));
                 }
             }
             Some(endpoint_id.clone())
@@ -593,14 +638,11 @@ impl PushService {
             None
         };
         let token_hash = sha256_hash(token.as_bytes());
-        let encoded_token = self.secret_codec.encode(
-            &secret_context(scope, "endpoint_token"),
-            token,
-        )?;
+        let encoded_token = self
+            .secret_codec
+            .encode(&secret_context(scope, "endpoint_token"), token)?;
         let record = NewEndpointRecord {
-            endpoint_id: existing_endpoint_id
-                .clone()
-                .unwrap_or_else(|| new_id("ep")),
+            endpoint_id: existing_endpoint_id.clone().unwrap_or_else(|| new_id("ep")),
             external_user_id,
             device_key,
             platform: platform.as_str().to_string(),
@@ -638,9 +680,7 @@ impl PushService {
         let existing = self.store.get_endpoint(scope, endpoint_id).await?;
         if let Some(owner) = owner_filter {
             if existing.external_user_id != owner {
-                return Err(PushError::forbidden(
-                    "endpoint belongs to a different user",
-                ));
+                return Err(PushError::forbidden("endpoint belongs to a different user"));
             }
         }
         let token = command
@@ -653,18 +693,13 @@ impl PushService {
                         "token must be between 1 and {MAX_TOKEN_BYTES} bytes"
                     )));
                 }
-                let encoded = self.secret_codec.encode(
-                    &secret_context(scope, "endpoint_token"),
-                    trimmed,
-                )?;
+                let encoded = self
+                    .secret_codec
+                    .encode(&secret_context(scope, "endpoint_token"), trimmed)?;
                 Ok((sha256_hash(trimmed.as_bytes()), encoded))
             })
             .transpose()?;
-        let topics = command
-            .topics
-            .as_deref()
-            .map(validate_topics)
-            .transpose()?;
+        let topics = command.topics.as_deref().map(validate_topics).transpose()?;
         let patch = EndpointPatchRecord {
             token,
             enabled: command.enabled,
@@ -706,7 +741,9 @@ impl PushService {
     ) -> Result<PushPage<PushEndpointView>, PushError> {
         scope.validate()?;
         validate_page(page, page_size)?;
-        self.store.list_endpoints(scope, page, page_size, filter).await
+        self.store
+            .list_endpoints(scope, page, page_size, filter)
+            .await
     }
 
     /// Unregisters an endpoint.
@@ -724,9 +761,7 @@ impl PushService {
         if let Some(owner) = owner_filter {
             let existing = self.store.get_endpoint(scope, endpoint_id).await?;
             if existing.external_user_id != owner {
-                return Err(PushError::forbidden(
-                    "endpoint belongs to a different user",
-                ));
+                return Err(PushError::forbidden("endpoint belongs to a different user"));
             }
         }
         self.store
@@ -750,7 +785,9 @@ impl PushService {
     ) -> Result<PushPage<PushTemplateView>, PushError> {
         scope.validate()?;
         validate_page(page, page_size)?;
-        self.store.list_templates(scope, page, page_size, query).await
+        self.store
+            .list_templates(scope, page, page_size, query)
+            .await
     }
 
     /// Creates a template.
@@ -767,8 +804,10 @@ impl PushService {
         scope.validate()?;
         let template_code = validate_template_code(&command.template_code)?;
         let name = validate_name(&command.name, "name", 128)?;
-        let title_template = validate_optional_text(command.title_template.as_deref(), "titleTemplate", 256)?;
-        let body_template = validate_optional_text(command.body_template.as_deref(), "bodyTemplate", 4096)?;
+        let title_template =
+            validate_optional_text(command.title_template.as_deref(), "titleTemplate", 256)?;
+        let body_template =
+            validate_optional_text(command.body_template.as_deref(), "bodyTemplate", 4096)?;
         let status = validate_template_status(&command.status)?;
         validate_template_options(&command.default_options)?;
         let record = NewTemplateRecord {
@@ -798,8 +837,10 @@ impl PushService {
     ) -> Result<PushTemplateView, PushError> {
         scope.validate()?;
         let name = validate_name(&command.name, "name", 128)?;
-        let title_template = validate_optional_text(command.title_template.as_deref(), "titleTemplate", 256)?;
-        let body_template = validate_optional_text(command.body_template.as_deref(), "bodyTemplate", 4096)?;
+        let title_template =
+            validate_optional_text(command.title_template.as_deref(), "titleTemplate", 256)?;
+        let body_template =
+            validate_optional_text(command.body_template.as_deref(), "bodyTemplate", 4096)?;
         let status = validate_template_status(&command.status)?;
         validate_template_options(&command.default_options)?;
         let record = crate::domain::UpdateTemplateRecord {
@@ -957,17 +998,11 @@ impl PushService {
             }
             Err(error) => return Err(error),
         };
-        self.store.increment_usage(scope, "message.accepted", 1).await?;
         if is_scheduled || endpoints.is_empty() {
             return Ok(created);
         }
 
-        let notification = build_notification(
-            title,
-            body,
-            command.data.clone(),
-            &options,
-        )?;
+        let notification = build_notification(title, body, command.data.clone(), &options)?;
         let endpoints_by_id: HashMap<String, EndpointDeliveryRecord> = endpoints
             .into_iter()
             .map(|endpoint| (endpoint.endpoint_id.clone(), endpoint))
@@ -1000,9 +1035,7 @@ impl PushService {
         .collect::<Vec<_>>()
         .await;
         for result in results {
-            if let Err(error) = result {
-                return Err(error);
-            }
+            result?;
         }
         let view = self
             .store
@@ -1011,7 +1044,9 @@ impl PushService {
         let sent: i64 = view.sent_count.parse().unwrap_or(0);
         let failed: i64 = view.failed_count.parse().unwrap_or(0);
         if sent > 0 {
-            self.store.increment_usage(scope, "delivery.sent", sent).await?;
+            self.store
+                .increment_usage(scope, "delivery.sent", sent)
+                .await?;
         }
         if failed > 0 {
             self.store
@@ -1049,7 +1084,9 @@ impl PushService {
     ) -> Result<PushPage<PushMessageView>, PushError> {
         scope.validate()?;
         validate_page(page, page_size)?;
-        self.store.list_messages(scope, page, page_size, filter).await
+        self.store
+            .list_messages(scope, page, page_size, filter)
+            .await
     }
 
     /// Lists deliveries of one message.
@@ -1141,7 +1178,13 @@ impl PushService {
             external_user_id: owner_filter.map(str::to_string),
             payload: json!({"source": "client"}),
         };
-        self.store.record_receipt(scope, &record).await?;
+        let inserted = self.store.record_receipt(scope, &record).await?;
+        if !inserted {
+            return Ok(());
+        }
+        self.store
+            .refresh_message_counters(scope, &record.message_id)
+            .await?;
         let metric = if event_type == "delivered" {
             "delivery.delivered"
         } else {
@@ -1171,6 +1214,26 @@ impl PushService {
             .transpose()?
             .unwrap_or_else(current_period);
         self.store.get_usage(scope, &period).await
+    }
+
+    /// Builds a monthly usage export with per-day activity for billing.
+    ///
+    /// # Errors
+    ///
+    /// Returns validation or storage errors.
+    pub async fn export_usage(
+        &self,
+        scope: &PushScope,
+        period: Option<&str>,
+    ) -> Result<crate::domain::PushUsageExportView, PushError> {
+        scope.validate()?;
+        let period = period
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(validate_period)
+            .transpose()?
+            .unwrap_or_else(current_period);
+        self.store.usage_export(scope, &period).await
     }
 
     /// Reads the dashboard for one scope.
@@ -1235,12 +1298,27 @@ fn secret_context(scope: &PushScope, purpose: &str) -> PushSecretContext {
     }
 }
 
+fn validate_limit(value: &str, field: &str, max: i64) -> Result<i64, PushError> {
+    let trimmed = value.trim();
+    let parsed = trimmed
+        .parse::<i64>()
+        .map_err(|_| PushError::bad_request(format!("{field} must be a decimal int64 string")))?;
+    if !(0..=max).contains(&parsed) {
+        return Err(PushError::bad_request(format!(
+            "{field} must be between 0 and {max}"
+        )));
+    }
+    Ok(parsed)
+}
+
 fn validate_page(page: i64, page_size: i64) -> Result<(), PushError> {
     if page < 1 {
         return Err(PushError::bad_request("page must be at least 1"));
     }
     if !(1..=200).contains(&page_size) {
-        return Err(PushError::bad_request("page_size must be between 1 and 200"));
+        return Err(PushError::bad_request(
+            "page_size must be between 1 and 200",
+        ));
     }
     Ok(())
 }
@@ -1277,7 +1355,10 @@ fn validate_optional_text(
 
 fn validate_scopes(scopes: Option<&[String]>) -> Result<Vec<String>, PushError> {
     let Some(scopes) = scopes else {
-        return Ok(DEFAULT_SCOPES.iter().map(|scope| (*scope).to_string()).collect());
+        return Ok(DEFAULT_SCOPES
+            .iter()
+            .map(|scope| (*scope).to_string())
+            .collect());
     };
     if scopes.is_empty() || scopes.len() > 16 {
         return Err(PushError::bad_request(
@@ -1290,9 +1371,9 @@ fn validate_scopes(scopes: Option<&[String]>) -> Result<Vec<String>, PushError> 
         let trimmed = scope.trim();
         if trimmed.is_empty()
             || trimmed.len() > 64
-            || !trimmed
-                .chars()
-                .all(|character| character.is_ascii_alphanumeric() || matches!(character, '.' | '_' | ':' | '-'))
+            || !trimmed.chars().all(|character| {
+                character.is_ascii_alphanumeric() || matches!(character, '.' | '_' | ':' | '-')
+            })
         {
             return Err(PushError::bad_request(format!(
                 "invalid credential scope `{trimmed}`"
@@ -1326,21 +1407,13 @@ fn validate_secret_object(secret: &Value) -> Result<(), PushError> {
 }
 
 fn parse_platform(value: &str) -> Result<PushPlatform, PushError> {
-    PushPlatform::parse(value).ok_or_else(|| {
-        PushError::bad_request(format!(
-            "unsupported platform `{}`",
-            value.trim()
-        ))
-    })
+    PushPlatform::parse(value)
+        .ok_or_else(|| PushError::bad_request(format!("unsupported platform `{}`", value.trim())))
 }
 
 fn parse_device_type(value: &str) -> Result<PushDeviceType, PushError> {
-    PushDeviceType::parse(value).ok_or_else(|| {
-        PushError::bad_request(format!(
-            "unsupported deviceType `{}`",
-            value.trim()
-        ))
-    })
+    PushDeviceType::parse(value)
+        .ok_or_else(|| PushError::bad_request(format!("unsupported deviceType `{}`", value.trim())))
 }
 
 fn validate_topics(topics: &[String]) -> Result<Vec<String>, PushError> {
@@ -1355,9 +1428,9 @@ fn validate_topics(topics: &[String]) -> Result<Vec<String>, PushError> {
         let trimmed = topic.trim();
         if trimmed.is_empty()
             || trimmed.len() > 64
-            || !trimmed
-                .chars()
-                .all(|character| character.is_ascii_alphanumeric() || matches!(character, '_' | '.' | ':' | '-'))
+            || !trimmed.chars().all(|character| {
+                character.is_ascii_alphanumeric() || matches!(character, '_' | '.' | ':' | '-')
+            })
         {
             return Err(PushError::bad_request(format!(
                 "invalid topic `{trimmed}`; topics are 1-64 characters of letters, digits, `_`, `.`, `:`, `-`"
@@ -1382,9 +1455,9 @@ fn validate_target(target: &PushTargetSpec) -> Result<(), PushError> {
             let trimmed = value.trim();
             if trimmed.is_empty()
                 || trimmed.len() > 64
-                || !trimmed
-                    .chars()
-                    .all(|character| character.is_ascii_alphanumeric() || matches!(character, '_' | '.' | ':' | '-'))
+                || !trimmed.chars().all(|character| {
+                    character.is_ascii_alphanumeric() || matches!(character, '_' | '.' | ':' | '-')
+                })
             {
                 return Err(PushError::bad_request(
                     "target.value must be a valid topic (1-64 characters)",
@@ -1422,11 +1495,11 @@ fn validate_template_code(value: &str) -> Result<String, PushError> {
     let trimmed = value.trim();
     if trimmed.is_empty()
         || trimmed.len() > 64
-        || !trimmed
-            .chars()
-            .all(|character| character.is_ascii_lowercase()
+        || !trimmed.chars().all(|character| {
+            character.is_ascii_lowercase()
                 || character.is_ascii_digit()
-                || matches!(character, '_' | '.' | '-'))
+                || matches!(character, '_' | '.' | '-')
+        })
     {
         return Err(PushError::bad_request(
             "templateCode must be 1-64 lowercase letters, digits, `_`, `.` or `-`",
@@ -1508,8 +1581,9 @@ fn render_message(
 ) -> Result<(Option<String>, Option<String>, PushOptions), PushError> {
     let mut options = PushOptions::default();
     if let Some(template) = template {
-        options = serde_json::from_value(template.default_options.clone())
-            .map_err(|error| PushError::bad_request(format!("invalid template options: {error}")))?;
+        options = serde_json::from_value(template.default_options.clone()).map_err(|error| {
+            PushError::bad_request(format!("invalid template options: {error}"))
+        })?;
     }
     merge_options(&mut options, &command.options);
     let title = match template.and_then(|item| item.title_template.as_deref()) {
@@ -1582,7 +1656,10 @@ fn merge_options(target: &mut PushOptions, source: &PushOptions) {
     }
 }
 
-fn render_template(pattern: &str, variables: &BTreeMap<String, String>) -> Result<String, PushError> {
+fn render_template(
+    pattern: &str,
+    variables: &BTreeMap<String, String>,
+) -> Result<String, PushError> {
     let mut output = String::with_capacity(pattern.len());
     let mut rest = pattern;
     while let Some(start) = rest.find("{{") {
@@ -1645,135 +1722,28 @@ async fn dispatch_delivery(
     endpoint: EndpointDeliveryRecord,
     notification: PushNotification,
 ) -> Result<(), PushError> {
-    let account = match store
-        .find_provider_account_for_delivery(&scope, &endpoint.provider)
-        .await?
-    {
-        Some(account) => account,
-        None => {
-            store
-                .apply_delivery_result(
-                    &scope,
-                    &DeliveryResultRecord {
-                        delivery_id: delivery.delivery_id.clone(),
-                        status: "failed".to_string(),
-                        provider_message_id: None,
-                        error_code: Some("provider_not_configured".to_string()),
-                        error_message: Some(format!(
-                            "no enabled `{}` provider account is configured for this environment",
-                            endpoint.provider
-                        )),
-                        attempt_count: 0,
-                        token_invalid: false,
-                    },
-                )
-                .await?;
-            return Ok(());
-        }
-    };
-    let token = codec.decode(
-        &secret_context(&scope, "endpoint_token"),
-        &endpoint.token_key_id,
-        &endpoint.token_ciphertext,
-    )?;
-    let secret_json = codec.decode(
-        &secret_context(&scope, "provider_account"),
-        &account.secret_key_id,
-        &account.secret_ciphertext,
-    )?;
-    let secret: Value = serde_json::from_str(&secret_json)
-        .map_err(|_| PushError::unavailable("stored provider secret is invalid"))?;
-    let provider: Arc<dyn PushProvider> = factory.build(&account.provider, &account.config, &secret)?;
-    let platform = parse_platform(&endpoint.platform)?;
-    let device_type = parse_device_type(&endpoint.device_type)?;
-    let request = PushSendRequest {
-        target: PushTarget {
-            token,
-            platform,
-            device_type,
-        },
+    worker::dispatch_inline_delivery(
+        store,
+        codec,
+        factory,
+        scope,
+        delivery.delivery_id,
+        endpoint,
         notification,
-    };
-    let mut attempt = 0i64;
-    loop {
-        attempt += 1;
-        let outcome = provider.send(&request).await;
-        match outcome {
-            Ok(result) if result.accepted => {
-                store
-                    .apply_delivery_result(
-                        &scope,
-                        &DeliveryResultRecord {
-                            delivery_id: delivery.delivery_id.clone(),
-                            status: "sent".to_string(),
-                            provider_message_id: result.provider_message_id,
-                            error_code: None,
-                            error_message: None,
-                            attempt_count: attempt,
-                            token_invalid: false,
-                        },
-                    )
-                    .await?;
-                return Ok(());
-            }
-            Ok(result) => {
-                let retry = result.retryable && attempt < 2;
-                if retry {
-                    tokio::time::sleep(Duration::from_millis(50 * attempt as u64)).await;
-                    continue;
-                }
-                let token_invalid = result.token_invalid;
-                store
-                    .apply_delivery_result(
-                        &scope,
-                        &DeliveryResultRecord {
-                            delivery_id: delivery.delivery_id.clone(),
-                            status: "failed".to_string(),
-                            provider_message_id: result.provider_message_id,
-                            error_code: result.error_code.or_else(|| Some("provider_rejected".to_string())),
-                            error_message: result.error_message,
-                            attempt_count: attempt,
-                            token_invalid,
-                        },
-                    )
-                    .await?;
-                if token_invalid {
-                    let _ = store.invalidate_endpoint(&scope, &endpoint.endpoint_id).await;
-                }
-                return Ok(());
-            }
-            Err(error) => {
-                if attempt < 2 {
-                    tokio::time::sleep(Duration::from_millis(50 * attempt as u64)).await;
-                    continue;
-                }
-                let message = error.to_string().chars().take(300).collect::<String>();
-                store
-                    .apply_delivery_result(
-                        &scope,
-                        &DeliveryResultRecord {
-                            delivery_id: delivery.delivery_id.clone(),
-                            status: "failed".to_string(),
-                            provider_message_id: None,
-                            error_code: Some("provider_error".to_string()),
-                            error_message: Some(message),
-                            attempt_count: attempt,
-                            token_invalid: false,
-                        },
-                    )
-                    .await?;
-                return Ok(());
-            }
-        }
-    }
+    )
+    .await
 }
 
 fn validate_period(value: &str) -> Result<String, PushError> {
     let trimmed = value.trim();
     let valid = trimmed.len() == 7
         && trimmed.as_bytes()[4] == b'-'
-        && trimmed[..4].chars().all(|character| character.is_ascii_digit())
-        && trimmed[5..].chars().all(|character| character.is_ascii_digit())
+        && trimmed[..4]
+            .chars()
+            .all(|character| character.is_ascii_digit())
+        && trimmed[5..]
+            .chars()
+            .all(|character| character.is_ascii_digit())
         && (1..=12).contains(&trimmed[5..].parse::<u32>().unwrap_or(0));
     if !valid {
         return Err(PushError::bad_request("period must use YYYY-MM format"));
@@ -1784,4 +1754,468 @@ fn validate_period(value: &str) -> Result<String, PushError> {
 fn current_period() -> String {
     let now = Utc::now();
     format!("{:04}-{:02}", now.year(), now.month())
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::expect_used)]
+    use super::*;
+    use crate::domain::PushTemplateView;
+
+    #[test]
+    fn renders_template_variables_and_rejects_missing_ones() {
+        let mut variables = BTreeMap::new();
+        variables.insert("name".to_string(), "Ada".to_string());
+        assert_eq!(
+            render_template("Hello {{ name }}!", &variables).expect("render"),
+            "Hello Ada!"
+        );
+        assert!(render_template("Hello {{missing}}", &variables)
+            .expect_err("missing variable")
+            .message()
+            .contains("missing"));
+        assert!(render_template("Hello {{name", &variables).is_err());
+    }
+
+    #[test]
+    fn template_message_merges_default_options() {
+        let template = PushTemplateView {
+            template_id: "tpl_1".to_string(),
+            template_code: "order_paid".to_string(),
+            name: "Order paid".to_string(),
+            title_template: Some("Order {{id}} paid".to_string()),
+            body_template: Some("Amount {{amount}}".to_string()),
+            default_options: json!({"sound": "default", "badge": 1, "silent": false}),
+            status: "active".to_string(),
+            created_at: String::new(),
+            updated_at: String::new(),
+            version: "0".to_string(),
+        };
+        let mut variables = BTreeMap::new();
+        variables.insert("id".to_string(), "42".to_string());
+        variables.insert("amount".to_string(), "9.99".to_string());
+        let command = SendMessageCommand {
+            template_code: Some("order_paid".to_string()),
+            variables,
+            title: None,
+            body: None,
+            data: BTreeMap::new(),
+            target: PushTargetSpec::User {
+                value: "user:1".to_string(),
+            },
+            options: PushOptions {
+                ttl_seconds: Some(60),
+                priority: Some("high".to_string()),
+                ..PushOptions::default()
+            },
+        };
+        let (title, body, options) =
+            render_message(&command, Some(&template)).expect("render message");
+        assert_eq!(title.as_deref(), Some("Order 42 paid"));
+        assert_eq!(body.as_deref(), Some("Amount 9.99"));
+        assert_eq!(options.sound.as_deref(), Some("default"));
+        assert_eq!(options.badge, Some(1));
+        assert_eq!(options.ttl_seconds, Some(60));
+        assert_eq!(options.priority.as_deref(), Some("high"));
+    }
+
+    #[test]
+    fn target_validation_caps_fanout_lists() {
+        let too_many = PushTargetSpec::Users {
+            values: (0..1001).map(|index| format!("user-{index}")).collect(),
+        };
+        assert!(validate_target(&too_many).is_err());
+        let duplicate = PushTargetSpec::Devices {
+            values: vec!["a".to_string(), "a".to_string()],
+        };
+        assert!(validate_target(&duplicate).is_err());
+        assert!(validate_target(&PushTargetSpec::All).is_ok());
+    }
+
+    #[test]
+    fn validates_environment_limits() {
+        assert_eq!(validate_limit("0", "limit", 100).expect("zero"), 0);
+        assert_eq!(validate_limit(" 42 ", "limit", 100).expect("spaced"), 42);
+        assert!(validate_limit("-1", "limit", 100).is_err());
+        assert!(validate_limit("101", "limit", 100).is_err());
+        assert!(validate_limit("1.5", "limit", 100).is_err());
+    }
+
+    #[test]
+    fn provider_catalog_exposes_official_adapters() {
+        let factory = OpenLibsPushProviderFactory::with_transport(std::sync::Arc::new(
+            sdkwork_open::core::test_support::MockTransport::new(),
+        ));
+        let service = PushService::new(
+            // The catalog method never touches the store; an unreachable fake is
+            // supplied through the test module below.
+            std::sync::Arc::new(UnusedStore),
+            std::sync::Arc::new(AesGcmPushSecretCodec::new("test", b"secret")),
+            std::sync::Arc::new(factory),
+        );
+        let codes: Vec<String> = service
+            .provider_catalog()
+            .into_iter()
+            .map(|item| item.code)
+            .collect();
+        for expected in [
+            "apns",
+            "fcm",
+            "hms",
+            "xiaomi",
+            "oppo",
+            "vivo",
+            "honor",
+            "meizu",
+            "web_push",
+            "wns",
+            "amazon_sns",
+            "aliyun_push",
+        ] {
+            assert!(
+                codes.iter().any(|code| code == expected),
+                "missing {expected}"
+            );
+        }
+    }
+
+    struct UnusedStore;
+
+    #[async_trait::async_trait]
+    impl PushStore for UnusedStore {
+        async fn ensure_scope_active(&self, _scope: &PushScope) -> Result<(), PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn list_applications(
+            &self,
+            _: &PushAdminSubject,
+            _: i64,
+            _: i64,
+            _: Option<&str>,
+        ) -> Result<PushPage<PushApplicationView>, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn get_application(
+            &self,
+            _: i64,
+            _: i64,
+            _: &str,
+        ) -> Result<PushApplicationView, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn create_application(
+            &self,
+            _: &PushAdminSubject,
+            _: &NewApplicationRecord,
+        ) -> Result<PushApplicationView, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn update_application(
+            &self,
+            _: &PushAdminSubject,
+            _: i64,
+            _: i64,
+            _: &str,
+            _: &ApplicationPatchRecord,
+        ) -> Result<PushApplicationView, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn list_environments(
+            &self,
+            _: i64,
+            _: i64,
+            _: &str,
+        ) -> Result<Vec<PushEnvironmentView>, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn update_environment(
+            &self,
+            _: &PushAdminSubject,
+            _: &PushScope,
+            _: &EnvironmentPatchRecord,
+        ) -> Result<PushEnvironmentView, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn list_credentials(
+            &self,
+            _: &PushScope,
+        ) -> Result<Vec<PushCredentialView>, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn create_credential(
+            &self,
+            _: &PushScope,
+            _: &NewCredentialRecord,
+        ) -> Result<PushCredentialView, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn revoke_credential(
+            &self,
+            _: &PushScope,
+            _: &str,
+            _: &str,
+        ) -> Result<PushCredentialView, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn find_active_credential_by_prefix(
+            &self,
+            _: &str,
+        ) -> Result<Option<crate::domain::CredentialAuthRecord>, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn touch_credential(&self, _: &PushScope, _: &str) -> Result<(), PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn list_provider_accounts(
+            &self,
+            _: &PushScope,
+            _: Option<&str>,
+        ) -> Result<Vec<PushProviderAccountView>, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn get_provider_account_secret(
+            &self,
+            _: &PushScope,
+            _: &str,
+        ) -> Result<crate::domain::ProviderAccountSecretRecord, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn create_provider_account(
+            &self,
+            _: &PushAdminSubject,
+            _: &PushScope,
+            _: &NewProviderAccountRecord,
+        ) -> Result<PushProviderAccountView, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn update_provider_account(
+            &self,
+            _: &PushAdminSubject,
+            _: &PushScope,
+            _: &str,
+            _: &crate::domain::UpdateProviderAccountRecord,
+        ) -> Result<PushProviderAccountView, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn delete_provider_account(
+            &self,
+            _: &PushAdminSubject,
+            _: &PushScope,
+            _: &str,
+        ) -> Result<(), PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn find_provider_account_for_delivery(
+            &self,
+            _: &PushScope,
+            _: &str,
+        ) -> Result<Option<crate::domain::ProviderAccountSecretRecord>, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn upsert_endpoint(
+            &self,
+            _: &PushScope,
+            _: &NewEndpointRecord,
+        ) -> Result<PushEndpointView, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn update_endpoint(
+            &self,
+            _: &PushScope,
+            _: &str,
+            _: &EndpointPatchRecord,
+        ) -> Result<PushEndpointView, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn get_endpoint(
+            &self,
+            _: &PushScope,
+            _: &str,
+        ) -> Result<PushEndpointView, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn list_endpoints(
+            &self,
+            _: &PushScope,
+            _: i64,
+            _: i64,
+            _: &EndpointFilter,
+        ) -> Result<PushPage<PushEndpointView>, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn unregister_endpoint(
+            &self,
+            _: &PushScope,
+            _: &str,
+            _: Option<&str>,
+        ) -> Result<(), PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn invalidate_endpoint(&self, _: &PushScope, _: &str) -> Result<(), PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn resolve_endpoints(
+            &self,
+            _: &PushScope,
+            _: &PushTargetSpec,
+            _: i64,
+        ) -> Result<Vec<EndpointDeliveryRecord>, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn get_endpoint_delivery(
+            &self,
+            _: &PushScope,
+            _: &str,
+        ) -> Result<EndpointDeliveryRecord, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn list_templates(
+            &self,
+            _: &PushScope,
+            _: i64,
+            _: i64,
+            _: Option<&str>,
+        ) -> Result<PushPage<PushTemplateView>, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn get_template_by_code(
+            &self,
+            _: &PushScope,
+            _: &str,
+        ) -> Result<PushTemplateView, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn create_template(
+            &self,
+            _: &PushScope,
+            _: &NewTemplateRecord,
+        ) -> Result<PushTemplateView, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn update_template(
+            &self,
+            _: &PushScope,
+            _: &str,
+            _: &crate::domain::UpdateTemplateRecord,
+        ) -> Result<PushTemplateView, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn delete_template(&self, _: &PushScope, _: &str) -> Result<(), PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn get_message(&self, _: &PushScope, _: &str) -> Result<PushMessageView, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn get_message_by_idempotency(
+            &self,
+            _: &PushScope,
+            _: &str,
+        ) -> Result<Option<PushMessageView>, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn list_messages(
+            &self,
+            _: &PushScope,
+            _: i64,
+            _: i64,
+            _: &MessageFilter,
+        ) -> Result<PushPage<PushMessageView>, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn create_message(
+            &self,
+            _: &PushScope,
+            _: &NewMessageRecord,
+            _: &[NewDeliveryRecord],
+        ) -> Result<PushMessageView, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn list_deliveries(
+            &self,
+            _: &PushScope,
+            _: &str,
+            _: i64,
+            _: i64,
+        ) -> Result<PushPage<PushDeliveryView>, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn apply_delivery_result(
+            &self,
+            _: &PushScope,
+            _: &crate::domain::DeliveryResultRecord,
+        ) -> Result<(), PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn refresh_message_counters(
+            &self,
+            _: &PushScope,
+            _: &str,
+        ) -> Result<PushMessageView, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn cancel_message(
+            &self,
+            _: &PushScope,
+            _: &str,
+        ) -> Result<PushMessageView, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn record_receipt(
+            &self,
+            _: &PushScope,
+            _: &NewReceiptRecord,
+        ) -> Result<bool, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn claim_due_messages(
+            &self,
+            _: i64,
+            _: &str,
+        ) -> Result<Vec<crate::domain::ScheduledMessageRecord>, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn enqueue_message_deliveries(
+            &self,
+            _: &PushScope,
+            _: &str,
+            _: &[NewDeliveryRecord],
+        ) -> Result<PushMessageView, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn fail_message(
+            &self,
+            _: &PushScope,
+            _: &str,
+            _: &str,
+            _: &str,
+        ) -> Result<PushMessageView, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn claim_due_deliveries(
+            &self,
+            _: i64,
+            _: &str,
+        ) -> Result<Vec<crate::domain::DueDeliveryRecord>, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn purge_expired_messages(&self, _: i64) -> Result<u64, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn increment_usage(&self, _: &PushScope, _: &str, _: i64) -> Result<(), PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn get_usage(&self, _: &PushScope, _: &str) -> Result<PushUsageView, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn usage_export(
+            &self,
+            _: &PushScope,
+            _: &str,
+        ) -> Result<crate::domain::PushUsageExportView, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+        async fn dashboard(&self, _: &PushScope, _: i64) -> Result<PushDashboardView, PushError> {
+            Err(PushError::unavailable("unused"))
+        }
+    }
 }

@@ -3,6 +3,8 @@
 //! Routes live under `/backend/v3/api/messaging/push/**` and are mounted with
 //! the existing authenticated messaging backend router.
 
+#![allow(clippy::result_large_err)]
+
 use axum::extract::rejection::{JsonRejection, PathRejection, QueryRejection};
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
@@ -12,15 +14,16 @@ use axum::{Json, Router};
 use sdkwork_messaging_push_service::domain::{
     CreateApplicationCommand, CreateCredentialCommand, CreateProviderAccountCommand,
     CreateTemplateCommand, EndpointFilter, MessageFilter, PushAdminSubject, PushScope,
-    SendMessageCommand, UpdateApplicationCommand, UpdateProviderAccountCommand,
-    UpdateTemplateCommand,
+    SendMessageCommand, UpdateApplicationCommand, UpdateEnvironmentCommand,
+    UpdateProviderAccountCommand, UpdateTemplateCommand,
 };
 use sdkwork_messaging_push_service::{PushError, PushErrorKind};
+use sdkwork_utils_rust::uuid;
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 
 use crate::ports::MessagingAdminSubject;
-use crate::routes::{MessagingRouterState, problem_response, success_response};
+use crate::routes::{problem_response, success_response, MessagingRouterState};
 
 pub fn mount_push_routes(router: Router<MessagingRouterState>) -> Router<MessagingRouterState> {
     router
@@ -104,17 +107,44 @@ pub fn mount_push_routes(router: Router<MessagingRouterState>) -> Router<Messagi
             "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/usage",
             get(get_usage),
         )
+        .route(
+            "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/usage/export",
+            get(export_usage),
+        )
 }
 
 fn problem(error: PushError) -> Response {
     match error.kind() {
-        PushErrorKind::BadRequest => problem_response(StatusCode::BAD_REQUEST, "Bad Request", error.message()),
-        PushErrorKind::Unauthorized => problem_response(StatusCode::UNAUTHORIZED, "Unauthorized", error.message()),
-        PushErrorKind::Forbidden => problem_response(StatusCode::FORBIDDEN, "Forbidden", error.message()),
-        PushErrorKind::NotFound => problem_response(StatusCode::NOT_FOUND, "Not Found", error.message()),
-        PushErrorKind::Conflict => problem_response(StatusCode::CONFLICT, "Conflict", error.message()),
-        PushErrorKind::Unavailable => problem_response(StatusCode::SERVICE_UNAVAILABLE, "Service Unavailable", error.message()),
-        PushErrorKind::Internal => problem_response(StatusCode::INTERNAL_SERVER_ERROR, "Internal Server Error", "internal push service error"),
+        PushErrorKind::BadRequest => {
+            problem_response(StatusCode::BAD_REQUEST, "Bad Request", error.message())
+        }
+        PushErrorKind::Unauthorized => {
+            problem_response(StatusCode::UNAUTHORIZED, "Unauthorized", error.message())
+        }
+        PushErrorKind::Forbidden => {
+            problem_response(StatusCode::FORBIDDEN, "Forbidden", error.message())
+        }
+        PushErrorKind::NotFound => {
+            problem_response(StatusCode::NOT_FOUND, "Not Found", error.message())
+        }
+        PushErrorKind::Conflict => {
+            problem_response(StatusCode::CONFLICT, "Conflict", error.message())
+        }
+        PushErrorKind::TooManyRequests => problem_response(
+            StatusCode::TOO_MANY_REQUESTS,
+            "Too Many Requests",
+            error.message(),
+        ),
+        PushErrorKind::Unavailable => problem_response(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Service Unavailable",
+            error.message(),
+        ),
+        PushErrorKind::Internal => problem_response(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Internal Server Error",
+            "internal push service error",
+        ),
     }
 }
 
@@ -177,7 +207,7 @@ fn idempotency_key(headers: &HeaderMap) -> Result<String, Response> {
 
 fn item(status: StatusCode, value: impl serde::Serialize) -> Response {
     match serde_json::to_value(value) {
-        Ok(value) => success_response(status, json!({"item": value})),
+        Ok(value) => success_response(status, json!({"item": value, "requestId": uuid()})),
         Err(_) => problem_response(
             StatusCode::INTERNAL_SERVER_ERROR,
             "Internal Server Error",
@@ -213,6 +243,7 @@ fn page<T: serde::Serialize>(
                 json!({
                     "items": items,
                     "pageInfo": page_info(result.page, result.page_size, result.total_items),
+                    "requestId": uuid(),
                 }),
             ),
             _ => problem_response(
@@ -233,6 +264,7 @@ fn bounded_list<T: serde::Serialize>(items: Vec<T>) -> Response {
             json!({
                 "items": items,
                 "pageInfo": page_info(1, 20, total),
+                "requestId": uuid(),
             }),
         ),
         _ => problem_response(
@@ -243,7 +275,9 @@ fn bounded_list<T: serde::Serialize>(items: Vec<T>) -> Response {
     }
 }
 
-fn push_state(state: &MessagingRouterState) -> Result<&std::sync::Arc<sdkwork_messaging_push_service::PushService>, Response> {
+fn push_state(
+    state: &MessagingRouterState,
+) -> Result<&std::sync::Arc<sdkwork_messaging_push_service::PushService>, Response> {
     state.push.as_ref().ok_or_else(|| {
         problem_response(
             StatusCode::SERVICE_UNAVAILABLE,
@@ -261,7 +295,11 @@ fn admin_subject(subject: &MessagingAdminSubject) -> PushAdminSubject {
     }
 }
 
-fn app_scope(subject: &MessagingAdminSubject, application_id: &str, environment: &str) -> PushScope {
+fn app_scope(
+    subject: &MessagingAdminSubject,
+    application_id: &str,
+    environment: &str,
+) -> PushScope {
     PushScope {
         tenant_id: subject.tenant_id,
         organization_id: subject.organization_id,
@@ -324,7 +362,15 @@ struct DeviceListQuery {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct EnvironmentUpdateBody {
-    enabled: bool,
+    #[serde(default)]
+    enabled: Option<bool>,
+    #[serde(default)]
+    monthly_message_quota: Option<String>,
+    #[serde(default)]
+    rate_limit_per_minute: Option<String>,
+    #[serde(default)]
+    message_retention_days: Option<String>,
+    #[serde(default)]
     expected_version: Option<String>,
 }
 
@@ -362,9 +408,7 @@ fn query_page(page: Option<i64>, page_size: Option<i64>) -> Result<(i64, i64), R
 
 // ------------------------------------------------------------------ providers
 
-async fn list_provider_catalog(
-    State(state): State<MessagingRouterState>,
-) -> Response {
+async fn list_provider_catalog(State(state): State<MessagingRouterState>) -> Response {
     let service = match push_state(&state) {
         Ok(service) => service,
         Err(response) => return response,
@@ -393,7 +437,12 @@ async fn list_applications(
     };
     page(
         service
-            .list_applications(&admin_subject(&subject), page_number, page_size, query.q.as_deref())
+            .list_applications(
+                &admin_subject(&subject),
+                page_number,
+                page_size,
+                query.q.as_deref(),
+            )
             .await,
     )
 }
@@ -518,15 +567,21 @@ async fn update_environment(
         Ok(command) => command,
         Err(response) => return response,
     };
+    let command = UpdateEnvironmentCommand {
+        enabled: command.enabled,
+        monthly_message_quota: command.monthly_message_quota,
+        rate_limit_per_minute: command.rate_limit_per_minute,
+        message_retention_days: command.message_retention_days,
+        expected_version: command.expected_version,
+    };
     item(
         StatusCode::OK,
         match service
-            .set_environment_enabled(
+            .update_environment(
                 &admin_subject(&subject),
                 &application_id,
                 &environment,
-                command.enabled,
-                command.expected_version.as_deref(),
+                &command,
             )
             .await
         {
@@ -1110,6 +1165,31 @@ async fn get_usage(
     };
     let scope = app_scope(&subject, &application_id, &environment);
     match service.get_usage(&scope, query.period.as_deref()).await {
+        Ok(value) => item(StatusCode::OK, value),
+        Err(error) => problem(error),
+    }
+}
+
+async fn export_usage(
+    State(state): State<MessagingRouterState>,
+    subject: MessagingAdminSubject,
+    path: Result<Path<(String, String)>, PathRejection>,
+    query: Result<Query<UsageQuery>, QueryRejection>,
+) -> Response {
+    let service = match push_state(&state) {
+        Ok(service) => service,
+        Err(response) => return response,
+    };
+    let (application_id, environment) = match parse_path(path) {
+        Ok(value) => value,
+        Err(response) => return response,
+    };
+    let query = match parse_query(query) {
+        Ok(query) => query,
+        Err(response) => return response,
+    };
+    let scope = app_scope(&subject, &application_id, &environment);
+    match service.export_usage(&scope, query.period.as_deref()).await {
         Ok(value) => item(StatusCode::OK, value),
         Err(error) => problem(error),
     }

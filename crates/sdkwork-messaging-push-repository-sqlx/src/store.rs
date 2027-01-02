@@ -1,16 +1,17 @@
 //! SQLx/PostgreSQL implementation of [`PushStore`].
 
 use async_trait::async_trait;
-use chrono::{DateTime, Duration, Utc};
+use chrono::{DateTime, Datelike, Duration, NaiveDate, Utc};
 use sdkwork_messaging_push_service::domain::{
-    ApplicationPatchRecord, CredentialAuthRecord, DeliveryResultRecord, EndpointDeliveryRecord,
-    EndpointFilter, EndpointPatchRecord, MessageFilter, NewApplicationRecord, NewCredentialRecord,
-    NewDeliveryRecord, NewEndpointRecord, NewMessageRecord, NewProviderAccountRecord,
-    NewReceiptRecord, NewTemplateRecord, ProviderAccountSecretRecord, PushAdminSubject,
-    PushApplicationView, PushCredentialView, PushDashboardBreakdown, PushDashboardStatus,
-    PushDashboardView, PushDeliveryView, PushEndpointView, PushEnvironmentView, PushMessageView,
-    PushPage, PushProviderAccountView, PushScope, PushTargetSpec, PushTemplateView, PushUsageView,
-    UpdateProviderAccountRecord, UpdateTemplateRecord,
+    ApplicationPatchRecord, CredentialAuthRecord, DeliveryResultRecord, DueDeliveryRecord,
+    EndpointDeliveryRecord, EndpointFilter, EndpointPatchRecord, EnvironmentPatchRecord,
+    MessageFilter, NewApplicationRecord, NewCredentialRecord, NewDeliveryRecord, NewEndpointRecord,
+    NewMessageRecord, NewProviderAccountRecord, NewReceiptRecord, NewTemplateRecord,
+    ProviderAccountSecretRecord, PushAdminSubject, PushApplicationView, PushCredentialView,
+    PushDashboardBreakdown, PushDashboardStatus, PushDashboardView, PushDeliveryView,
+    PushEndpointView, PushEnvironmentView, PushMessageView, PushPage, PushProviderAccountView,
+    PushScope, PushTargetSpec, PushTemplateView, PushUsageExportDaily, PushUsageExportView,
+    PushUsageView, ScheduledMessageRecord, UpdateProviderAccountRecord, UpdateTemplateRecord,
 };
 use sdkwork_messaging_push_service::error::PushError;
 use sdkwork_messaging_push_service::ports::PushStore;
@@ -62,6 +63,12 @@ fn opt_rfc3339(value: Option<DateTime<Utc>>) -> Option<String> {
     value.map(rfc3339)
 }
 
+fn parse_rfc3339(value: &str) -> Result<DateTime<Utc>, PushError> {
+    DateTime::parse_from_rfc3339(value.trim())
+        .map(|parsed| parsed.with_timezone(&Utc))
+        .map_err(|_| store_error())
+}
+
 fn is_unique_violation(error: &sqlx::Error) -> bool {
     error
         .as_database_error()
@@ -86,6 +93,9 @@ fn row_to_environment(row: &sqlx::postgres::PgRow) -> PushEnvironmentView {
     PushEnvironmentView {
         environment: row.get("environment"),
         enabled: row.get("enabled"),
+        monthly_message_quota: row.get::<i64, _>("monthly_message_quota").to_string(),
+        rate_limit_per_minute: row.get::<i64, _>("rate_limit_per_minute").to_string(),
+        message_retention_days: row.get::<i64, _>("message_retention_days").to_string(),
         created_at: rfc3339(row.get("created_at")),
         updated_at: rfc3339(row.get("updated_at")),
         version: row.get::<i64, _>("version").to_string(),
@@ -114,9 +124,7 @@ fn row_to_provider_account(row: &sqlx::postgres::PgRow) -> PushProviderAccountVi
         provider: row.get("provider"),
         name: row.get("name"),
         config: row.get("config_json"),
-        has_secret: row
-            .get::<Option<String>, _>("secret_fingerprint")
-            .is_some(),
+        has_secret: row.get::<Option<String>, _>("secret_fingerprint").is_some(),
         enabled: row.get("enabled"),
         is_default: row.get("is_default"),
         updated_at: rfc3339(row.get("updated_at")),
@@ -130,8 +138,12 @@ fn row_to_provider_secret(row: &sqlx::postgres::PgRow) -> ProviderAccountSecretR
         provider_account_id: row.get("provider_account_id"),
         provider: row.get("provider"),
         config: row.get("config_json"),
-        secret_ciphertext: row.get::<Option<String>, _>("secret_ciphertext").unwrap_or_default(),
-        secret_key_id: row.get::<Option<String>, _>("secret_key_id").unwrap_or_default(),
+        secret_ciphertext: row
+            .get::<Option<String>, _>("secret_ciphertext")
+            .unwrap_or_default(),
+        secret_key_id: row
+            .get::<Option<String>, _>("secret_key_id")
+            .unwrap_or_default(),
         enabled: row.get("enabled"),
         is_default: row.get("is_default"),
     }
@@ -169,8 +181,12 @@ fn row_to_endpoint_delivery(row: &sqlx::postgres::PgRow) -> EndpointDeliveryReco
         platform: row.get("platform"),
         device_type: row.get("device_type"),
         provider: row.get("provider"),
-        token_ciphertext: row.get::<Option<String>, _>("token_ciphertext").unwrap_or_default(),
-        token_key_id: row.get::<Option<String>, _>("token_key_id").unwrap_or_default(),
+        token_ciphertext: row
+            .get::<Option<String>, _>("token_ciphertext")
+            .unwrap_or_default(),
+        token_key_id: row
+            .get::<Option<String>, _>("token_key_id")
+            .unwrap_or_default(),
         status: row.get("status"),
         enabled: row.get("enabled"),
         opt_in: row.get("opt_in"),
@@ -246,10 +262,11 @@ fn row_to_delivery(row: &sqlx::postgres::PgRow) -> PushDeliveryView {
 
 const MESSAGE_COLUMNS: &str = "message_id, message_key, idempotency_key, title, body, data_json, options_json, target_json, target_type, template_code, status, total_count, sent_count, delivered_count, failed_count, opened_count, failure_code, failure_message, scheduled_at, started_at, completed_at, created_by, created_at, updated_at, version";
 
+const MESSAGE_COLUMNS_M: &str = "m.message_id, m.message_key, m.idempotency_key, m.title, m.body, m.data_json, m.options_json, m.target_json, m.target_type, m.template_code, m.status, m.total_count, m.sent_count, m.delivered_count, m.failed_count, m.opened_count, m.failure_code, m.failure_message, m.scheduled_at, m.started_at, m.completed_at, m.created_by, m.created_at, m.updated_at, m.version";
+
 const DELIVERY_COLUMNS: &str = "delivery_id, message_id, endpoint_id, external_user_id, provider, provider_message_id, status, attempt_count, error_code, error_message, queued_at, sent_at, delivered_at, opened_at, failed_at, created_at, updated_at";
 
 const ENDPOINT_COLUMNS: &str = "endpoint_id, external_user_id, device_key, platform, device_type, provider, package_name, locale, timezone, app_version, os_version, enabled, opt_in, status, topics_json, last_seen_at, invalidated_at, created_at, updated_at";
-
 
 #[async_trait]
 impl PushStore for PostgresPushStore {
@@ -457,7 +474,8 @@ impl PushStore for PostgresPushStore {
             return Err(PushError::not_found("application not found"));
         }
         let rows = sqlx::query(
-            "SELECT environment, enabled, created_at, updated_at, version \
+            "SELECT environment, enabled, monthly_message_quota, rate_limit_per_minute, \
+                    message_retention_days, created_at, updated_at, version \
              FROM messaging_push_environment \
              WHERE tenant_id = $1 AND organization_id = $2 AND application_id = $3 \
              ORDER BY CASE environment WHEN 'development' THEN 1 WHEN 'test' THEN 2 ELSE 3 END",
@@ -471,27 +489,34 @@ impl PushStore for PostgresPushStore {
         Ok(rows.iter().map(row_to_environment).collect())
     }
 
-    async fn set_environment_enabled(
+    async fn update_environment(
         &self,
         _subject: &PushAdminSubject,
         scope: &PushScope,
-        enabled: bool,
-        expected_version: Option<&str>,
+        patch: &EnvironmentPatchRecord,
     ) -> Result<PushEnvironmentView, PushError> {
-        let expected_version = optional_parse_version(expected_version)?;
+        let expected_version = optional_parse_version(patch.expected_version.as_deref())?;
         let row = sqlx::query(
             "UPDATE messaging_push_environment \
-             SET enabled = $5, updated_at = NOW(), version = version + 1 \
+             SET enabled = COALESCE($5, enabled), \
+                 monthly_message_quota = COALESCE($6, monthly_message_quota), \
+                 rate_limit_per_minute = COALESCE($7, rate_limit_per_minute), \
+                 message_retention_days = COALESCE($8, message_retention_days), \
+                 updated_at = NOW(), version = version + 1 \
              WHERE tenant_id = $1 AND organization_id = $2 AND application_id = $3 \
                AND environment = $4 \
-               AND ($6::bigint IS NULL OR version = $6) \
-             RETURNING environment, enabled, created_at, updated_at, version",
+               AND ($9::bigint IS NULL OR version = $9) \
+             RETURNING environment, enabled, monthly_message_quota, rate_limit_per_minute, \
+                       message_retention_days, created_at, updated_at, version",
         )
         .bind(scope.tenant_id)
         .bind(scope.organization_id)
         .bind(&scope.application_id)
         .bind(&scope.environment)
-        .bind(enabled)
+        .bind(patch.enabled)
+        .bind(patch.monthly_message_quota)
+        .bind(patch.rate_limit_per_minute)
+        .bind(patch.message_retention_days)
         .bind(expected_version)
         .fetch_optional(&self.pool)
         .await
@@ -846,9 +871,19 @@ impl PushStore for PostgresPushStore {
         .bind(provider_account_id)
         .bind(&record.name)
         .bind(&record.config)
-        .bind(record.secret.as_ref().map(|secret| secret.ciphertext.as_str()))
+        .bind(
+            record
+                .secret
+                .as_ref()
+                .map(|secret| secret.ciphertext.as_str()),
+        )
         .bind(record.secret.as_ref().map(|secret| secret.key_id.as_str()))
-        .bind(record.secret.as_ref().map(|secret| secret.fingerprint.as_str()))
+        .bind(
+            record
+                .secret
+                .as_ref()
+                .map(|secret| secret.fingerprint.as_str()),
+        )
         .bind(record.enabled)
         .bind(record.is_default)
         .bind(&record.updated_by)
@@ -1068,8 +1103,18 @@ impl PushStore for PostgresPushStore {
         .bind(&scope.environment)
         .bind(endpoint_id)
         .bind(patch.token.as_ref().map(|(hash, _)| hash.as_str()))
-        .bind(patch.token.as_ref().map(|(_, secret)| secret.ciphertext.as_str()))
-        .bind(patch.token.as_ref().map(|(_, secret)| secret.key_id.as_str()))
+        .bind(
+            patch
+                .token
+                .as_ref()
+                .map(|(_, secret)| secret.ciphertext.as_str()),
+        )
+        .bind(
+            patch
+                .token
+                .as_ref()
+                .map(|(_, secret)| secret.key_id.as_str()),
+        )
         .bind(patch.enabled)
         .bind(patch.opt_in)
         .bind(&topics)
@@ -1079,7 +1124,7 @@ impl PushStore for PostgresPushStore {
         .bind(&patch.os_version)
         .fetch_optional(&self.pool)
         .await
-        .map_err(|error| map_endpoint_error(error))?
+        .map_err(map_endpoint_error)?
         .ok_or_else(|| PushError::not_found("endpoint not found"))?;
         Ok(row_to_endpoint(&row))
     }
@@ -1496,11 +1541,7 @@ impl PushStore for PostgresPushStore {
         }
     }
 
-    async fn delete_template(
-        &self,
-        scope: &PushScope,
-        template_id: &str,
-    ) -> Result<(), PushError> {
+    async fn delete_template(&self, scope: &PushScope, template_id: &str) -> Result<(), PushError> {
         let result = sqlx::query(
             "UPDATE messaging_push_template \
              SET deleted_at = NOW(), status = 'disabled', updated_at = NOW(), version = version + 1 \
@@ -1621,7 +1662,13 @@ impl PushStore for PostgresPushStore {
         deliveries: &[NewDeliveryRecord],
     ) -> Result<PushMessageView, PushError> {
         let data = serde_json::to_value(&record.data).map_err(|_| store_error())?;
+        let scheduled_at = record
+            .scheduled_at
+            .as_deref()
+            .map(parse_rfc3339)
+            .transpose()?;
         let mut tx = self.pool.begin().await.map_err(|_| store_error())?;
+        consume_rate_limit(&mut tx, scope).await?;
         let total_count = i64::try_from(deliveries.len()).unwrap_or(i64::MAX);
         let row = sqlx::query(safe_sql!(
             "INSERT INTO messaging_push_message \
@@ -1630,7 +1677,7 @@ impl PushStore for PostgresPushStore {
                  target_type, target_json, template_code, status, total_count, \
                  failure_code, failure_message, scheduled_at, created_by) \
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, \
-                     $18, $19, $20::timestamptz, $21) \
+                     $18, $19, $20, $21) \
              RETURNING {MESSAGE_COLUMNS}"
         ))
         .bind(scope.tenant_id)
@@ -1652,7 +1699,7 @@ impl PushStore for PostgresPushStore {
         .bind(total_count)
         .bind(&record.failure_code)
         .bind(&record.failure_message)
-        .bind(&record.scheduled_at)
+        .bind(scheduled_at)
         .bind(&record.created_by)
         .fetch_one(&mut *tx)
         .await
@@ -1664,16 +1711,23 @@ impl PushStore for PostgresPushStore {
             }
         })?;
         if !deliveries.is_empty() {
-            let delivery_ids: Vec<String> = deliveries.iter().map(|d| d.delivery_id.clone()).collect();
-            let endpoint_ids: Vec<String> = deliveries.iter().map(|d| d.endpoint_id.clone()).collect();
-            let external_users: Vec<String> = deliveries.iter().map(|d| d.external_user_id.clone()).collect();
+            let delivery_ids: Vec<String> =
+                deliveries.iter().map(|d| d.delivery_id.clone()).collect();
+            let endpoint_ids: Vec<String> =
+                deliveries.iter().map(|d| d.endpoint_id.clone()).collect();
+            let external_users: Vec<String> = deliveries
+                .iter()
+                .map(|d| d.external_user_id.clone())
+                .collect();
             let providers: Vec<String> = deliveries.iter().map(|d| d.provider.clone()).collect();
+            let lock_owner = format!("inline:{}", record.message_id);
             sqlx::query(
                 "INSERT INTO messaging_push_delivery \
                     (tenant_id, organization_id, application_id, environment, delivery_id, \
-                     message_id, endpoint_id, external_user_id, provider, status, queued_at, created_at, updated_at) \
+                     message_id, endpoint_id, external_user_id, provider, status, queued_at, \
+                     locked_until, lock_owner, created_at, updated_at) \
                  SELECT $1, $2, $3, $4, d.delivery_id, $5, d.endpoint_id, d.external_user_id, \
-                        d.provider, 'queued', NOW(), NOW(), NOW() \
+                        d.provider, 'sending', NOW(), NOW() + interval '120 seconds', $10, NOW(), NOW() \
                  FROM UNNEST($6::text[], $7::text[], $8::text[], $9::text[]) \
                       AS d(delivery_id, endpoint_id, external_user_id, provider)",
             )
@@ -1686,12 +1740,311 @@ impl PushStore for PostgresPushStore {
             .bind(endpoint_ids)
             .bind(external_users)
             .bind(providers)
+            .bind(lock_owner)
             .execute(&mut *tx)
             .await
             .map_err(|_| store_error())?;
         }
+        consume_message_quota(&mut tx, scope).await?;
         tx.commit().await.map_err(|_| store_error())?;
         Ok(row_to_message(&row))
+    }
+
+    async fn claim_due_messages(
+        &self,
+        limit: i64,
+        lock_owner: &str,
+    ) -> Result<Vec<ScheduledMessageRecord>, PushError> {
+        let rows = sqlx::query(safe_sql!(
+            "WITH due AS ( \
+                 SELECT tenant_id, organization_id, application_id, environment, message_id \
+                 FROM messaging_push_message \
+                 WHERE ((status = 'scheduled' AND scheduled_at IS NOT NULL \
+                         AND scheduled_at <= NOW()) \
+                        OR status = 'sending') \
+                   AND (locked_until IS NULL OR locked_until < NOW()) \
+                 ORDER BY scheduled_at, message_id \
+                 LIMIT $1 \
+                 FOR UPDATE SKIP LOCKED \
+             ) \
+             UPDATE messaging_push_message m \
+             SET status = 'sending', locked_until = NOW() + interval '120 seconds', \
+                 lock_owner = $2, started_at = COALESCE(m.started_at, NOW()), \
+                 updated_at = NOW(), version = m.version + 1 \
+             FROM due \
+             WHERE m.tenant_id = due.tenant_id AND m.organization_id = due.organization_id \
+               AND m.application_id = due.application_id AND m.environment = due.environment \
+               AND m.message_id = due.message_id \
+             RETURNING {MESSAGE_COLUMNS_M}"
+        ))
+        .bind(limit)
+        .bind(lock_owner)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(|_| store_error())?;
+        Ok(rows
+            .iter()
+            .map(|row| ScheduledMessageRecord {
+                scope: PushScope {
+                    tenant_id: row.get("tenant_id"),
+                    organization_id: row.get("organization_id"),
+                    application_id: row.get("application_id"),
+                    environment: row.get("environment"),
+                },
+                message: row_to_message(row),
+            })
+            .collect())
+    }
+
+    async fn enqueue_message_deliveries(
+        &self,
+        scope: &PushScope,
+        message_id: &str,
+        deliveries: &[NewDeliveryRecord],
+    ) -> Result<PushMessageView, PushError> {
+        let mut tx = self.pool.begin().await.map_err(|_| store_error())?;
+        let current_status: Option<String> = sqlx::query_scalar(
+            "SELECT status FROM messaging_push_message \
+             WHERE tenant_id = $1 AND organization_id = $2 AND application_id = $3 \
+               AND environment = $4 AND message_id = $5 \
+             FOR UPDATE",
+        )
+        .bind(scope.tenant_id)
+        .bind(scope.organization_id)
+        .bind(&scope.application_id)
+        .bind(scope.environment.as_str())
+        .bind(message_id)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|_| store_error())?;
+        let Some(current_status) = current_status else {
+            return Err(PushError::not_found("message not found"));
+        };
+        if current_status != "sending" {
+            return Err(PushError::conflict(
+                "message is no longer owned by the dispatch worker",
+            ));
+        }
+        let total_count = i64::try_from(deliveries.len()).unwrap_or(i64::MAX);
+        if deliveries.is_empty() {
+            let row = sqlx::query(safe_sql!(
+                "UPDATE messaging_push_message \
+                 SET status = 'failed', failure_code = 'no_active_targets', \
+                     failure_message = 'no active endpoint matches the target', \
+                     total_count = 0, locked_until = NULL, lock_owner = NULL, \
+                     completed_at = COALESCE(completed_at, NOW()), updated_at = NOW(), \
+                     version = version + 1 \
+                 WHERE tenant_id = $1 AND organization_id = $2 AND application_id = $3 \
+                   AND environment = $4 AND message_id = $5 \
+                 RETURNING {MESSAGE_COLUMNS}"
+            ))
+            .bind(scope.tenant_id)
+            .bind(scope.organization_id)
+            .bind(&scope.application_id)
+            .bind(&scope.environment)
+            .bind(message_id)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(|_| store_error())?;
+            tx.commit().await.map_err(|_| store_error())?;
+            return Ok(row_to_message(&row));
+        }
+        let delivery_ids: Vec<String> = deliveries.iter().map(|d| d.delivery_id.clone()).collect();
+        let endpoint_ids: Vec<String> = deliveries.iter().map(|d| d.endpoint_id.clone()).collect();
+        let external_users: Vec<String> = deliveries
+            .iter()
+            .map(|d| d.external_user_id.clone())
+            .collect();
+        let providers: Vec<String> = deliveries.iter().map(|d| d.provider.clone()).collect();
+        sqlx::query(
+            "INSERT INTO messaging_push_delivery \
+                (tenant_id, organization_id, application_id, environment, delivery_id, \
+                 message_id, endpoint_id, external_user_id, provider, status, queued_at, \
+                 created_at, updated_at) \
+             SELECT $1, $2, $3, $4, d.delivery_id, $5, d.endpoint_id, d.external_user_id, \
+                    d.provider, 'queued', NOW(), NOW(), NOW() \
+             FROM UNNEST($6::text[], $7::text[], $8::text[], $9::text[]) \
+                  AS d(delivery_id, endpoint_id, external_user_id, provider)",
+        )
+        .bind(scope.tenant_id)
+        .bind(scope.organization_id)
+        .bind(&scope.application_id)
+        .bind(&scope.environment)
+        .bind(message_id)
+        .bind(delivery_ids)
+        .bind(endpoint_ids)
+        .bind(external_users)
+        .bind(providers)
+        .execute(&mut *tx)
+        .await
+        .map_err(|_| store_error())?;
+        let row = sqlx::query(safe_sql!(
+            "UPDATE messaging_push_message \
+             SET status = 'queued', total_count = $6, locked_until = NULL, lock_owner = NULL, \
+                 failure_code = NULL, failure_message = NULL, \
+                 updated_at = NOW(), version = version + 1 \
+             WHERE tenant_id = $1 AND organization_id = $2 AND application_id = $3 \
+               AND environment = $4 AND message_id = $5 \
+             RETURNING {MESSAGE_COLUMNS}"
+        ))
+        .bind(scope.tenant_id)
+        .bind(scope.organization_id)
+        .bind(&scope.application_id)
+        .bind(&scope.environment)
+        .bind(message_id)
+        .bind(total_count)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(|_| store_error())?;
+        tx.commit().await.map_err(|_| store_error())?;
+        Ok(row_to_message(&row))
+    }
+
+    async fn fail_message(
+        &self,
+        scope: &PushScope,
+        message_id: &str,
+        failure_code: &str,
+        failure_message: &str,
+    ) -> Result<PushMessageView, PushError> {
+        let row = sqlx::query(safe_sql!(
+            "UPDATE messaging_push_message \
+             SET status = 'failed', failure_code = $6, failure_message = $7, \
+                 total_count = 0, locked_until = NULL, lock_owner = NULL, \
+                 started_at = COALESCE(started_at, NOW()), \
+                 completed_at = COALESCE(completed_at, NOW()), \
+                 updated_at = NOW(), version = version + 1 \
+             WHERE tenant_id = $1 AND organization_id = $2 AND application_id = $3 \
+               AND environment = $4 AND message_id = $5 \
+               AND status IN ('scheduled', 'sending', 'queued') \
+             RETURNING {MESSAGE_COLUMNS}"
+        ))
+        .bind(scope.tenant_id)
+        .bind(scope.organization_id)
+        .bind(&scope.application_id)
+        .bind(&scope.environment)
+        .bind(message_id)
+        .bind(failure_code)
+        .bind(failure_message)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|_| store_error())?;
+        if let Some(row) = row {
+            return Ok(row_to_message(&row));
+        }
+        let exists: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM messaging_push_message \
+             WHERE tenant_id = $1 AND organization_id = $2 AND application_id = $3 \
+               AND environment = $4 AND message_id = $5)",
+        )
+        .bind(scope.tenant_id)
+        .bind(scope.organization_id)
+        .bind(&scope.application_id)
+        .bind(&scope.environment)
+        .bind(message_id)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(|_| store_error())?;
+        if exists {
+            Err(PushError::conflict(
+                "message is already complete and cannot be failed",
+            ))
+        } else {
+            Err(PushError::not_found("message not found"))
+        }
+    }
+
+    async fn claim_due_deliveries(
+        &self,
+        limit: i64,
+        lock_owner: &str,
+    ) -> Result<Vec<DueDeliveryRecord>, PushError> {
+        let rows = sqlx::query(
+            "WITH due AS ( \
+                 SELECT d.tenant_id, d.organization_id, d.application_id, d.environment, \
+                        d.delivery_id \
+                 FROM messaging_push_delivery d \
+                 JOIN messaging_push_message m \
+                   ON m.tenant_id = d.tenant_id AND m.organization_id = d.organization_id \
+                  AND m.application_id = d.application_id AND m.environment = d.environment \
+                  AND m.message_id = d.message_id \
+                 WHERE d.status IN ('queued', 'sending') \
+                   AND m.status IN ('accepted', 'queued', 'sending') \
+                   AND (d.next_attempt_at IS NULL OR d.next_attempt_at <= NOW()) \
+                   AND (d.locked_until IS NULL OR d.locked_until < NOW()) \
+                 ORDER BY COALESCE(d.next_attempt_at, d.queued_at), d.delivery_id \
+                 LIMIT $1 \
+                 FOR UPDATE OF d SKIP LOCKED \
+             ) \
+             UPDATE messaging_push_delivery d \
+             SET status = 'sending', locked_until = NOW() + interval '120 seconds', \
+                 lock_owner = $2, updated_at = NOW(), version = d.version + 1 \
+             FROM due, messaging_push_message m, messaging_push_endpoint e \
+             WHERE d.tenant_id = due.tenant_id AND d.organization_id = due.organization_id \
+               AND d.application_id = due.application_id AND d.environment = due.environment \
+               AND d.delivery_id = due.delivery_id \
+               AND m.tenant_id = d.tenant_id AND m.organization_id = d.organization_id \
+               AND m.application_id = d.application_id AND m.environment = d.environment \
+               AND m.message_id = d.message_id \
+               AND e.tenant_id = d.tenant_id AND e.organization_id = d.organization_id \
+               AND e.application_id = d.application_id AND e.environment = d.environment \
+               AND e.endpoint_id = d.endpoint_id \
+             RETURNING d.tenant_id AS tenant_id, d.organization_id AS organization_id, \
+                       d.application_id AS application_id, d.environment AS environment, \
+                       d.delivery_id AS delivery_id, d.message_id AS message_id, \
+                       d.provider AS provider, d.attempt_count AS attempt_count, \
+                       e.endpoint_id AS endpoint_id, e.external_user_id AS external_user_id, \
+                       e.platform AS platform, e.device_type AS device_type, \
+                       e.provider AS endpoint_provider, \
+                       e.token_ciphertext AS token_ciphertext, e.token_key_id AS token_key_id, \
+                       e.status AS endpoint_status, e.enabled AS endpoint_enabled, \
+                       e.opt_in AS endpoint_opt_in, \
+                       m.title AS title, m.body AS body, \
+                       m.data_json AS data_json, m.options_json AS options_json",
+        )
+        .bind(limit)
+        .bind(lock_owner)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(|_| store_error())?;
+        rows.iter()
+            .map(|row| {
+                let data: Value = row.get("data_json");
+                let data = serde_json::from_value(data).map_err(|_| store_error())?;
+                Ok(DueDeliveryRecord {
+                    scope: PushScope {
+                        tenant_id: row.get("tenant_id"),
+                        organization_id: row.get("organization_id"),
+                        application_id: row.get("application_id"),
+                        environment: row.get("environment"),
+                    },
+                    delivery_id: row.get("delivery_id"),
+                    message_id: row.get("message_id"),
+                    provider: row.get("provider"),
+                    attempt_count: i64::from(row.get::<i32, _>("attempt_count")),
+                    endpoint: EndpointDeliveryRecord {
+                        endpoint_id: row.get("endpoint_id"),
+                        external_user_id: row.get("external_user_id"),
+                        platform: row.get("platform"),
+                        device_type: row.get("device_type"),
+                        provider: row.get("endpoint_provider"),
+                        token_ciphertext: row
+                            .get::<Option<String>, _>("token_ciphertext")
+                            .unwrap_or_default(),
+                        token_key_id: row
+                            .get::<Option<String>, _>("token_key_id")
+                            .unwrap_or_default(),
+                        status: row.get("endpoint_status"),
+                        enabled: row.get("endpoint_enabled"),
+                        opt_in: row.get("endpoint_opt_in"),
+                    },
+                    title: row.get("title"),
+                    body: row.get("body"),
+                    data,
+                    options: row.get("options_json"),
+                })
+            })
+            .collect()
     }
 
     async fn list_deliveries(
@@ -1762,10 +2115,17 @@ impl PushStore for PostgresPushStore {
         result: &DeliveryResultRecord,
     ) -> Result<(), PushError> {
         let status = result.status.as_str();
+        let next_attempt_at = result
+            .next_attempt_at
+            .as_deref()
+            .map(parse_rfc3339)
+            .transpose()?;
         sqlx::query(
             "UPDATE messaging_push_delivery \
              SET status = $6, provider_message_id = COALESCE($7, provider_message_id), \
                  error_code = $8, error_message = $9, attempt_count = $10, \
+                 next_attempt_at = CASE WHEN $6 = 'queued' THEN $11 ELSE NULL END, \
+                 locked_until = NULL, lock_owner = NULL, \
                  sent_at = CASE WHEN $6 IN ('sent','delivered','opened','clicked') \
                                 THEN COALESCE(sent_at, NOW()) ELSE sent_at END, \
                  delivered_at = CASE WHEN $6 IN ('delivered','opened','clicked') \
@@ -1775,7 +2135,7 @@ impl PushStore for PostgresPushStore {
                  failed_at = CASE WHEN $6 = 'failed' THEN COALESCE(failed_at, NOW()) ELSE failed_at END, \
                  updated_at = NOW(), version = version + 1 \
              WHERE tenant_id = $1 AND organization_id = $2 AND application_id = $3 \
-               AND environment = $4 AND delivery_id = $5",
+               AND environment = $4 AND delivery_id = $5 AND status <> 'cancelled'",
         )
         .bind(scope.tenant_id)
         .bind(scope.organization_id)
@@ -1787,6 +2147,7 @@ impl PushStore for PostgresPushStore {
         .bind(&result.error_code)
         .bind(&result.error_message)
         .bind(i32::try_from(result.attempt_count).unwrap_or(i32::MAX))
+        .bind(next_attempt_at)
         .execute(&self.pool)
         .await
         .map_err(|_| store_error())?;
@@ -1813,12 +2174,14 @@ impl PushStore for PostgresPushStore {
              SET total_count = s.total_count, sent_count = s.sent_count, \
                  delivered_count = s.delivered_count, failed_count = s.failed_count, \
                  opened_count = s.opened_count, \
+                 locked_until = NULL, lock_owner = NULL, \
                  status = CASE \
                      WHEN m.status = 'cancelled' THEN m.status \
                      WHEN s.total_count = 0 THEN 'failed' \
-                     WHEN s.failed_count = s.total_count THEN 'failed' \
-                     WHEN s.failed_count > 0 THEN 'partial' \
-                     WHEN s.sent_count = s.total_count THEN 'sent' \
+                     WHEN s.sent_count + s.failed_count = s.total_count THEN \
+                         CASE WHEN s.failed_count = 0 THEN 'sent' \
+                              WHEN s.sent_count = 0 THEN 'failed' \
+                              ELSE 'partial' END \
                      ELSE 'queued' \
                  END, \
                  completed_at = CASE \
@@ -1856,10 +2219,11 @@ impl PushStore for PostgresPushStore {
         let row = sqlx::query(safe_sql!(
             "UPDATE messaging_push_message \
              SET status = 'cancelled', completed_at = COALESCE(completed_at, NOW()), \
+                 locked_until = NULL, lock_owner = NULL, \
                  updated_at = NOW(), version = version + 1 \
              WHERE tenant_id = $1 AND organization_id = $2 AND application_id = $3 \
                AND environment = $4 AND message_id = $5 \
-               AND status IN ('accepted','scheduled','queued') \
+               AND status IN ('accepted','scheduled','queued','sending') \
              RETURNING {MESSAGE_COLUMNS}"
         ))
         .bind(scope.tenant_id)
@@ -1892,9 +2256,11 @@ impl PushStore for PostgresPushStore {
         };
         sqlx::query(
             "UPDATE messaging_push_delivery \
-             SET status = 'cancelled', updated_at = NOW(), version = version + 1 \
+             SET status = 'cancelled', locked_until = NULL, lock_owner = NULL, \
+                 updated_at = NOW(), version = version + 1 \
              WHERE tenant_id = $1 AND organization_id = $2 AND application_id = $3 \
-               AND environment = $4 AND message_id = $5 AND status IN ('accepted','queued')",
+               AND environment = $4 AND message_id = $5 \
+               AND status IN ('accepted','queued','sending')",
         )
         .bind(scope.tenant_id)
         .bind(scope.organization_id)
@@ -1912,7 +2278,7 @@ impl PushStore for PostgresPushStore {
         &self,
         scope: &PushScope,
         record: &NewReceiptRecord,
-    ) -> Result<(), PushError> {
+    ) -> Result<bool, PushError> {
         let mut tx = self.pool.begin().await.map_err(|_| store_error())?;
         let row = sqlx::query(
             "SELECT delivery_id, message_id, endpoint_id, external_user_id \
@@ -1938,7 +2304,7 @@ impl PushStore for PostgresPushStore {
         let delivery_id: String = row.get("delivery_id");
         let message_id: String = row.get("message_id");
         let endpoint_id: String = row.get("endpoint_id");
-        sqlx::query(
+        let inserted = sqlx::query(
             "INSERT INTO messaging_push_receipt \
                 (tenant_id, organization_id, application_id, environment, receipt_id, \
                  message_id, delivery_id, endpoint_id, event_type, external_user_id, payload_json) \
@@ -1959,7 +2325,9 @@ impl PushStore for PostgresPushStore {
         .bind(&record.payload)
         .execute(&mut *tx)
         .await
-        .map_err(|_| store_error())?;
+        .map_err(|_| store_error())?
+        .rows_affected()
+            > 0;
         let new_status = match record.event_type.as_str() {
             "clicked" => "clicked",
             "opened" => "opened",
@@ -1968,11 +2336,11 @@ impl PushStore for PostgresPushStore {
         sqlx::query(
             "UPDATE messaging_push_delivery \
              SET status = CASE \
-                     WHEN status IN ('failed','cancelled') THEN status \
+                     WHEN status IN ('failed','cancelled','clicked') THEN status \
                      WHEN $6 = 'clicked' THEN 'clicked' \
                      WHEN $6 = 'opened' THEN 'opened' \
-                     WHEN status = 'sent' THEN 'delivered' \
-                     ELSE status END, \
+                     WHEN status IN ('delivered','opened') THEN status \
+                     ELSE 'delivered' END, \
                  delivered_at = COALESCE(delivered_at, NOW()), \
                  opened_at = CASE WHEN $6 IN ('opened','clicked') \
                                   THEN COALESCE(opened_at, NOW()) ELSE opened_at END, \
@@ -1990,7 +2358,37 @@ impl PushStore for PostgresPushStore {
         .await
         .map_err(|_| store_error())?;
         tx.commit().await.map_err(|_| store_error())?;
-        Ok(())
+        Ok(inserted)
+    }
+
+    async fn purge_expired_messages(&self, limit: i64) -> Result<u64, PushError> {
+        let result = sqlx::query(
+            "WITH expired AS ( \
+                 SELECT m.tenant_id, m.organization_id, m.application_id, m.environment, m.message_id \
+                 FROM messaging_push_message m \
+                 JOIN messaging_push_environment e \
+                   ON e.tenant_id = m.tenant_id AND e.organization_id = m.organization_id \
+                  AND e.application_id = m.application_id AND e.environment = m.environment \
+                 WHERE e.message_retention_days > 0 \
+                   AND m.status IN ('sent','partial','failed','cancelled','expired') \
+                   AND m.updated_at < NOW() - make_interval(days => e.message_retention_days::integer) \
+                 ORDER BY m.updated_at, m.message_id \
+                 LIMIT $1 \
+                 FOR UPDATE OF m SKIP LOCKED \
+             ) \
+             DELETE FROM messaging_push_message m \
+             USING expired \
+             WHERE m.tenant_id = expired.tenant_id \
+               AND m.organization_id = expired.organization_id \
+               AND m.application_id = expired.application_id \
+               AND m.environment = expired.environment \
+               AND m.message_id = expired.message_id",
+        )
+        .bind(limit)
+        .execute(&self.pool)
+        .await
+        .map_err(|_| store_error())?;
+        Ok(result.rows_affected())
     }
 
     async fn increment_usage(
@@ -2023,11 +2421,7 @@ impl PushStore for PostgresPushStore {
         Ok(())
     }
 
-    async fn get_usage(
-        &self,
-        scope: &PushScope,
-        period: &str,
-    ) -> Result<PushUsageView, PushError> {
+    async fn get_usage(&self, scope: &PushScope, period: &str) -> Result<PushUsageView, PushError> {
         let rows = sqlx::query(
             "SELECT metric, count FROM messaging_push_usage \
              WHERE tenant_id = $1 AND organization_id = $2 AND application_id = $3 \
@@ -2063,6 +2457,107 @@ impl PushStore for PostgresPushStore {
             }
         }
         Ok(view)
+    }
+
+    async fn usage_export(
+        &self,
+        scope: &PushScope,
+        period: &str,
+    ) -> Result<PushUsageExportView, PushError> {
+        let start_date = NaiveDate::parse_from_str(&format!("{period}-01"), "%Y-%m-%d")
+            .map_err(|_| PushError::bad_request("period must use YYYY-MM format"))?;
+        let (year, month) = (start_date.year(), start_date.month());
+        let (next_year, next_month) = if month == 12 {
+            (year + 1, 1)
+        } else {
+            (year, month + 1)
+        };
+        let next_date =
+            NaiveDate::from_ymd_opt(next_year, next_month, 1).ok_or_else(store_error)?;
+        let start = DateTime::<Utc>::from_naive_utc_and_offset(
+            start_date.and_hms_opt(0, 0, 0).ok_or_else(store_error)?,
+            Utc,
+        );
+        let end = DateTime::<Utc>::from_naive_utc_and_offset(
+            next_date.and_hms_opt(0, 0, 0).ok_or_else(store_error)?,
+            Utc,
+        );
+        let usage = self.get_usage(scope, period).await?;
+
+        let message_rows = sqlx::query(
+            "SELECT TO_CHAR(DATE_TRUNC('day', created_at AT TIME ZONE 'UTC'), 'YYYY-MM-DD') AS day, \
+                    COUNT(1) AS total \
+             FROM messaging_push_message \
+             WHERE tenant_id = $1 AND organization_id = $2 AND application_id = $3 \
+               AND environment = $4 AND created_at >= $5 AND created_at < $6 \
+             GROUP BY 1",
+        )
+        .bind(scope.tenant_id)
+        .bind(scope.organization_id)
+        .bind(&scope.application_id)
+        .bind(&scope.environment)
+        .bind(start)
+        .bind(end)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(|_| store_error())?;
+        let delivery_rows = sqlx::query(
+            "SELECT TO_CHAR(DATE_TRUNC('day', created_at AT TIME ZONE 'UTC'), 'YYYY-MM-DD') AS day, \
+                    COUNT(1) AS total, \
+                    COUNT(*) FILTER (WHERE delivered_at IS NOT NULL) AS delivered, \
+                    COUNT(*) FILTER (WHERE status = 'failed') AS failed \
+             FROM messaging_push_delivery \
+             WHERE tenant_id = $1 AND organization_id = $2 AND application_id = $3 \
+               AND environment = $4 AND created_at >= $5 AND created_at < $6 \
+             GROUP BY 1",
+        )
+        .bind(scope.tenant_id)
+        .bind(scope.organization_id)
+        .bind(&scope.application_id)
+        .bind(scope.environment.as_str())
+        .bind(start)
+        .bind(end)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(|_| store_error())?;
+        let mut message_days: std::collections::HashMap<String, i64> =
+            std::collections::HashMap::new();
+        for row in message_rows {
+            message_days.insert(row.get("day"), row.get("total"));
+        }
+        let mut delivery_days: std::collections::HashMap<String, (i64, i64, i64)> =
+            std::collections::HashMap::new();
+        for row in delivery_rows {
+            delivery_days.insert(
+                row.get("day"),
+                (row.get("total"), row.get("delivered"), row.get("failed")),
+            );
+        }
+        let mut daily = Vec::new();
+        let mut cursor = start_date;
+        while cursor < next_date {
+            let key = cursor.format("%Y-%m-%d").to_string();
+            let (deliveries, delivered, failed) =
+                delivery_days.get(&key).copied().unwrap_or((0, 0, 0));
+            daily.push(PushUsageExportDaily {
+                date: key.clone(),
+                messages: message_days.get(&key).copied().unwrap_or(0).to_string(),
+                deliveries: deliveries.to_string(),
+                delivered: delivered.to_string(),
+                failed: failed.to_string(),
+            });
+            cursor += Duration::days(1);
+        }
+        Ok(PushUsageExportView {
+            period: period.to_string(),
+            generated_at: Utc::now().to_rfc3339(),
+            accepted: usage.accepted,
+            sent: usage.sent,
+            delivered: usage.delivered,
+            failed: usage.failed,
+            opened: usage.opened,
+            daily,
+        })
     }
 
     async fn dashboard(
@@ -2197,14 +2692,8 @@ impl PushStore for PostgresPushStore {
             delivered_deliveries: delivered_deliveries.to_string(),
             failed_deliveries: failed_deliveries.to_string(),
             success_rate,
-            by_provider: by_provider
-                .iter()
-                .map(|row| dashboard_breakdown(row))
-                .collect(),
-            by_platform: by_platform
-                .iter()
-                .map(|row| dashboard_breakdown(row))
-                .collect(),
+            by_provider: by_provider.iter().map(dashboard_breakdown).collect(),
+            by_platform: by_platform.iter().map(dashboard_breakdown).collect(),
             by_status: by_status
                 .iter()
                 .map(|row| PushDashboardStatus {
@@ -2225,6 +2714,105 @@ fn dashboard_breakdown(row: &sqlx::postgres::PgRow) -> PushDashboardBreakdown {
         delivered: row.get::<i64, _>("delivered").to_string(),
         failed: row.get::<i64, _>("failed").to_string(),
     }
+}
+
+async fn consume_rate_limit(
+    tx: &mut sqlx::PgConnection,
+    scope: &PushScope,
+) -> Result<(), PushError> {
+    let window = Utc::now().format("%Y-%m-%dT%H:%M").to_string();
+    let allowed: Option<i64> = sqlx::query_scalar(
+        "INSERT INTO messaging_push_usage \
+            (tenant_id, organization_id, application_id, environment, metric, period, count, updated_at) \
+         SELECT $1, $2, $3, $4, 'rate.minute', $5, 1, NOW() \
+         FROM messaging_push_environment e \
+         WHERE e.tenant_id = $1 AND e.organization_id = $2 AND e.application_id = $3 \
+           AND e.environment = $4 \
+           AND (e.rate_limit_per_minute = 0 OR COALESCE(( \
+                SELECT u.count FROM messaging_push_usage u \
+                WHERE u.tenant_id = $1 AND u.organization_id = $2 AND u.application_id = $3 \
+                  AND u.environment = $4 AND u.metric = 'rate.minute' AND u.period = $5), 0) \
+                < e.rate_limit_per_minute) \
+         ON CONFLICT (tenant_id, organization_id, application_id, environment, metric, period) \
+         DO UPDATE SET count = messaging_push_usage.count + 1, updated_at = NOW() \
+           WHERE EXISTS ( \
+             SELECT 1 FROM messaging_push_environment e \
+             WHERE e.tenant_id = $1 AND e.organization_id = $2 AND e.application_id = $3 \
+               AND e.environment = $4 \
+               AND (e.rate_limit_per_minute = 0 \
+                    OR messaging_push_usage.count < e.rate_limit_per_minute)) \
+         RETURNING count",
+    )
+    .bind(scope.tenant_id)
+    .bind(scope.organization_id)
+    .bind(&scope.application_id)
+    .bind(&scope.environment)
+    .bind(&window)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|_| store_error())?;
+    if allowed.is_none() {
+        return Err(PushError::too_many_requests(
+            "rate limit exceeded for this environment",
+        ));
+    }
+    sqlx::query(
+        "DELETE FROM messaging_push_usage \
+         WHERE tenant_id = $1 AND organization_id = $2 AND application_id = $3 \
+           AND environment = $4 AND metric = 'rate.minute' AND period < $5",
+    )
+    .bind(scope.tenant_id)
+    .bind(scope.organization_id)
+    .bind(&scope.application_id)
+    .bind(&scope.environment)
+    .bind(&window)
+    .execute(&mut *tx)
+    .await
+    .map_err(|_| store_error())?;
+    Ok(())
+}
+
+async fn consume_message_quota(
+    tx: &mut sqlx::PgConnection,
+    scope: &PushScope,
+) -> Result<(), PushError> {
+    let period = Utc::now().format("%Y-%m").to_string();
+    let allowed: Option<i64> = sqlx::query_scalar(
+        "INSERT INTO messaging_push_usage \
+            (tenant_id, organization_id, application_id, environment, metric, period, count, updated_at) \
+         SELECT $1, $2, $3, $4, 'message.accepted', $5, 1, NOW() \
+         FROM messaging_push_environment e \
+         WHERE e.tenant_id = $1 AND e.organization_id = $2 AND e.application_id = $3 \
+           AND e.environment = $4 \
+           AND (e.monthly_message_quota = 0 OR COALESCE(( \
+                SELECT u.count FROM messaging_push_usage u \
+                WHERE u.tenant_id = $1 AND u.organization_id = $2 AND u.application_id = $3 \
+                  AND u.environment = $4 AND u.metric = 'message.accepted' AND u.period = $5), 0) \
+                < e.monthly_message_quota) \
+         ON CONFLICT (tenant_id, organization_id, application_id, environment, metric, period) \
+         DO UPDATE SET count = messaging_push_usage.count + 1, updated_at = NOW() \
+           WHERE EXISTS ( \
+             SELECT 1 FROM messaging_push_environment e \
+             WHERE e.tenant_id = $1 AND e.organization_id = $2 AND e.application_id = $3 \
+               AND e.environment = $4 \
+               AND (e.monthly_message_quota = 0 \
+                    OR messaging_push_usage.count < e.monthly_message_quota)) \
+         RETURNING count",
+    )
+    .bind(scope.tenant_id)
+    .bind(scope.organization_id)
+    .bind(&scope.application_id)
+    .bind(&scope.environment)
+    .bind(&period)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|_| store_error())?;
+    if allowed.is_none() {
+        return Err(PushError::too_many_requests(
+            "monthly message quota exceeded for this environment",
+        ));
+    }
+    Ok(())
 }
 
 fn map_endpoint_error(error: sqlx::Error) -> PushError {

@@ -48,7 +48,7 @@ describe("messaging admin contribution", () => {
     expect(new Set(screens).size).toBe(screens.length - 1);
     for (const screen of screens) {
       expect(
-        ["overview", "email-channel", "sms-channel", "email-records", "sms-records", "email-templates", "sms-templates"],
+        ["overview", "push", "email-channel", "sms-channel", "email-records", "sms-records", "email-templates", "sms-templates"],
       ).toContain(screen);
     }
   });

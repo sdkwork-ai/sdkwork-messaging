@@ -277,6 +277,171 @@
         "file": "src/lib.rs",
         "routeCrate": "sdkwork-routes-messaging-app-api"
       }
+    },
+    {
+      "method": "GET",
+      "path": "/app/v3/api/messaging/push/devices",
+      "operationId": "pushDevices.my.list",
+      "tags": [
+        "messaging"
+      ],
+      "auth": {
+        "mode": "dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::handlers",
+        "name": "pushDevices_my_list"
+      },
+      "schemas": {
+        "request": null,
+        "response": "MessagingPushEndpointListResponse",
+        "problem": "ProblemDetail"
+      },
+      "idempotency": {
+        "required": false,
+        "header": null
+      },
+      "ownership": {
+        "owner": "sdkwork-messaging",
+        "apiAuthority": "sdkwork-messaging-app-api"
+      },
+      "source": {
+        "file": "src/lib.rs",
+        "routeCrate": "sdkwork-routes-messaging-app-api"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/app/v3/api/messaging/push/devices",
+      "operationId": "pushDevices.my.create",
+      "tags": [
+        "messaging"
+      ],
+      "auth": {
+        "mode": "dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::handlers",
+        "name": "pushDevices_my_create"
+      },
+      "schemas": {
+        "request": "MessagingPushAppDeviceRegisterRequest",
+        "response": "MessagingPushEndpointResponse",
+        "problem": "ProblemDetail"
+      },
+      "idempotency": {
+        "required": false,
+        "header": null
+      },
+      "ownership": {
+        "owner": "sdkwork-messaging",
+        "apiAuthority": "sdkwork-messaging-app-api"
+      },
+      "source": {
+        "file": "src/lib.rs",
+        "routeCrate": "sdkwork-routes-messaging-app-api"
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/app/v3/api/messaging/push/devices/{deviceId}",
+      "operationId": "pushDevices.my.update",
+      "tags": [
+        "messaging"
+      ],
+      "auth": {
+        "mode": "dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::handlers",
+        "name": "pushDevices_my_update"
+      },
+      "schemas": {
+        "request": "MessagingPushAppDeviceUpdateRequest",
+        "response": "MessagingPushEndpointResponse",
+        "problem": "ProblemDetail"
+      },
+      "idempotency": {
+        "required": false,
+        "header": null
+      },
+      "ownership": {
+        "owner": "sdkwork-messaging",
+        "apiAuthority": "sdkwork-messaging-app-api"
+      },
+      "source": {
+        "file": "src/lib.rs",
+        "routeCrate": "sdkwork-routes-messaging-app-api"
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/app/v3/api/messaging/push/devices/{deviceId}",
+      "operationId": "pushDevices.my.delete",
+      "tags": [
+        "messaging"
+      ],
+      "auth": {
+        "mode": "dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::handlers",
+        "name": "pushDevices_my_delete"
+      },
+      "schemas": {
+        "request": null,
+        "response": null,
+        "problem": "ProblemDetail"
+      },
+      "idempotency": {
+        "required": false,
+        "header": null
+      },
+      "ownership": {
+        "owner": "sdkwork-messaging",
+        "apiAuthority": "sdkwork-messaging-app-api"
+      },
+      "source": {
+        "file": "src/lib.rs",
+        "routeCrate": "sdkwork-routes-messaging-app-api"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/app/v3/api/messaging/push/receipts",
+      "operationId": "pushReceipts.create",
+      "tags": [
+        "messaging"
+      ],
+      "auth": {
+        "mode": "dual-token",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::handlers",
+        "name": "pushReceipts_create"
+      },
+      "schemas": {
+        "request": "MessagingPushReceiptRequest",
+        "response": "MessagingPushReceiptResponse",
+        "problem": "ProblemDetail"
+      },
+      "idempotency": {
+        "required": false,
+        "header": null
+      },
+      "ownership": {
+        "owner": "sdkwork-messaging",
+        "apiAuthority": "sdkwork-messaging-app-api"
+      },
+      "source": {
+        "file": "src/lib.rs",
+        "routeCrate": "sdkwork-routes-messaging-app-api"
+      }
     }
   ]
 }

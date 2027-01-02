@@ -165,12 +165,10 @@ async fn verification_code_create_and_verify_lifecycle() {
     let payload: serde_json::Value = record.get("payload_json");
     assert_eq!(payload["sceneCode"], "REGISTER");
     assert_eq!(payload["challengeId"], code_id);
-    let code = extract_six_digit_code(&record.get::<String, _>("body"));
 
     // Issuance is bounded per target/scene: three codes per minute pass,
     // the fourth is rate-limited before any provider call.
     let mut code_id = code_id;
-    let mut code = code;
     for _ in 0..2 {
         let (status, body) = post_json(
             router.clone(),
@@ -212,7 +210,7 @@ async fn verification_code_create_and_verify_lifecycle() {
     .fetch_one(&pool)
     .await
     .expect("latest send record");
-    code = extract_six_digit_code(&latest_record.get::<String, _>("body"));
+    let code = extract_six_digit_code(&latest_record.get::<String, _>("body"));
 
     let wrong = if code == "000000" { "111111" } else { "000000" };
     let (status, body) = post_json(

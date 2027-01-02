@@ -150,8 +150,8 @@ assert.equal(rootPackage.name, "@sdkwork/messaging-workspace");
 assert.equal(rootPackage.sdkwork?.owner, "sdkwork-messaging");
 assert.deepEqual(
   rootPackage.sdkwork?.apiAuthorities,
-  ["sdkwork-messaging-app-api", "sdkwork-messaging-backend-api"],
-  "messaging workspace must only advertise messaging API authorities",
+  ["sdkwork-messaging-app-api", "sdkwork-messaging-backend-api", "sdkwork-messaging-open-api"],
+  "messaging workspace must advertise only the three messaging API authorities",
 );
 assert.ok(!rootPackage.scripts?.["sdk:generate:im"], "messaging workspace must not generate sdkwork-im-sdk");
 

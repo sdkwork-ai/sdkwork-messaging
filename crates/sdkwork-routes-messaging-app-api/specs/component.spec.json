@@ -61,7 +61,7 @@
     }
   ],
   "contracts": {
-    "layerRole": "app-route",
+    "layerRole": "backend-route",
     "publicExports": [
       "."
     ],

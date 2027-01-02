@@ -90,12 +90,55 @@ pub struct PushEnvironmentView {
     pub environment: String,
     /// Whether this environment serves requests.
     pub enabled: bool,
+    /// Monthly accepted-message quota (`0` means unlimited).
+    pub monthly_message_quota: String,
+    /// Per-minute request rate limit (`0` means unlimited).
+    pub rate_limit_per_minute: String,
+    /// Terminal message history retention in days (`0` means unlimited).
+    pub message_retention_days: String,
     /// Creation time.
     pub created_at: String,
     /// Last update time.
     pub updated_at: String,
     /// Optimistic version.
     pub version: String,
+}
+
+/// Environment mutation patch.
+#[derive(Clone, Debug)]
+pub struct EnvironmentPatchRecord {
+    /// New enabled state.
+    pub enabled: Option<bool>,
+    /// New monthly accepted-message quota (`0` unlimited).
+    pub monthly_message_quota: Option<i64>,
+    /// New per-minute request rate limit (`0` unlimited).
+    pub rate_limit_per_minute: Option<i64>,
+    /// New message history retention in days (`0` unlimited).
+    pub message_retention_days: Option<i64>,
+    /// Expected optimistic version (decimal int64 string).
+    pub expected_version: Option<String>,
+}
+
+/// Update one environment's enabled state and commercial limits.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateEnvironmentCommand {
+    /// New enabled state.
+    #[serde(default)]
+    pub enabled: Option<bool>,
+    /// Monthly accepted-message quota as a decimal int64 string (`0` unlimited).
+    #[serde(default)]
+    pub monthly_message_quota: Option<String>,
+    /// Per-minute request rate limit as a decimal int64 string (`0` unlimited).
+    #[serde(default)]
+    pub rate_limit_per_minute: Option<String>,
+    /// Terminal message history retention in days as a decimal int64 string
+    /// (`0` unlimited).
+    #[serde(default)]
+    pub message_retention_days: Option<String>,
+    /// Optimistic version guard.
+    #[serde(default)]
+    pub expected_version: Option<String>,
 }
 
 /// Server API credential metadata. Plaintext is returned only at creation/rotation.
@@ -331,6 +374,44 @@ pub struct PushUsageView {
     pub failed: String,
     /// Deliveries opened.
     pub opened: String,
+}
+
+/// One day of usage-export activity for billing reconciliation.
+#[derive(Clone, Debug, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PushUsageExportDaily {
+    /// UTC day (`YYYY-MM-DD`).
+    pub date: String,
+    /// Messages accepted that day.
+    pub messages: String,
+    /// Deliveries queued/created that day.
+    pub deliveries: String,
+    /// Deliveries confirmed delivered that day.
+    pub delivered: String,
+    /// Deliveries that failed that day.
+    pub failed: String,
+}
+
+/// Monthly usage export plus per-day activity for one scope.
+#[derive(Clone, Debug, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PushUsageExportView {
+    /// Billing period (`YYYY-MM`).
+    pub period: String,
+    /// Export generation time (RFC 3339).
+    pub generated_at: String,
+    /// Messages accepted.
+    pub accepted: String,
+    /// Deliveries accepted by providers.
+    pub sent: String,
+    /// Deliveries confirmed delivered.
+    pub delivered: String,
+    /// Deliveries failed.
+    pub failed: String,
+    /// Deliveries opened.
+    pub opened: String,
+    /// Per-day activity covering every day in the period.
+    pub daily: Vec<PushUsageExportDaily>,
 }
 
 /// Dashboard summary for one scope and time range.
@@ -1131,6 +1212,42 @@ pub struct DeliveryResultRecord {
     pub attempt_count: i64,
     /// Whether endpoint should be invalidated.
     pub token_invalid: bool,
+    /// Next retry time (RFC 3339) when the delivery is re-queued.
+    pub next_attempt_at: Option<String>,
+}
+
+/// A scheduled message claimed by a worker.
+#[derive(Clone, Debug)]
+pub struct ScheduledMessageRecord {
+    /// Message scope.
+    pub scope: PushScope,
+    /// Message view.
+    pub message: PushMessageView,
+}
+
+/// A due delivery claimed by a worker, with everything required to dispatch it.
+#[derive(Clone, Debug)]
+pub struct DueDeliveryRecord {
+    /// Delivery scope.
+    pub scope: PushScope,
+    /// Delivery id.
+    pub delivery_id: String,
+    /// Message id.
+    pub message_id: String,
+    /// Provider code.
+    pub provider: String,
+    /// Attempts already made.
+    pub attempt_count: i64,
+    /// Endpoint with decrypted-token ciphertext references.
+    pub endpoint: EndpointDeliveryRecord,
+    /// Message title.
+    pub title: Option<String>,
+    /// Message body.
+    pub body: Option<String>,
+    /// Custom data.
+    pub data: BTreeMap<String, String>,
+    /// Delivery options JSON.
+    pub options: Value,
 }
 
 /// New receipt record.

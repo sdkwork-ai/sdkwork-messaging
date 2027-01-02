@@ -15,6 +15,8 @@ pub enum PushErrorKind {
     NotFound,
     /// Resource state conflict or duplicate unique value.
     Conflict,
+    /// Rate limit or quota exceeded.
+    TooManyRequests,
     /// Storage or provider dependency is unavailable.
     Unavailable,
     /// Unexpected internal failure.
@@ -66,6 +68,12 @@ impl PushError {
     #[must_use]
     pub fn conflict(message: impl Into<String>) -> Self {
         Self::new(PushErrorKind::Conflict, message)
+    }
+
+    /// Rate limit or quota exceeded.
+    #[must_use]
+    pub fn too_many_requests(message: impl Into<String>) -> Self {
+        Self::new(PushErrorKind::TooManyRequests, message)
     }
 
     /// Storage or provider dependency failed.

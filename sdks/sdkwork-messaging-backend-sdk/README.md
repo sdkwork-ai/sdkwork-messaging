@@ -3,7 +3,7 @@
 Backend/admin contract for notification creation, announcement publishing, app push delivery, SMS/email sends, verification policies, channel configuration, and message templates.
 
 <!-- sdkwork:sdk-docs:start -->
-<!-- sdkwork-docs:hash=32633ff2ce98fa1d9d4eb6508952e3ab8df3837514fb41951246a21a490587d1 template=1 -->
+<!-- sdkwork-docs:hash=2ffc46e14b74150c7c1d2d1ae308c3a3e1028cb3cbe9b57738a083ca5bf4fd86 template=1 -->
 ## SDK Capability Reference (Generated)
 
 > Generated from `sdk-manifest.json`, `specs/component.spec.json`, and the family OpenAPI contract by `sdkwork-specs/tools/sync-sdk-docs.mjs`. Do not edit this block by hand; run the sync command after regenerating the SDK.
@@ -78,6 +78,35 @@ Backend/admin contract for notification creation, announcement publishing, app p
 | `messaging.templateProviders` | `list` | `GET /backend/v3/api/messaging/templates/{templateId}/providers` | dual-token | `messaging.templateProviders.list` | messaging.templateProviders.list |
 | `messaging.templateProviders` | `sync` | `POST /backend/v3/api/messaging/templates/{templateId}/providers/sync` | dual-token | `messaging.templateProviders.sync` | messaging.templateProviders.sync |
 | `messaging.templateProviders` | `update` | `PUT /backend/v3/api/messaging/templates/{templateId}/providers/{provider}` | dual-token | `messaging.templateProviders.update` | messaging.templateProviders.update |
+| `messaging.pushCloud.providers` | `list` | `GET /backend/v3/api/messaging/push/providers` | dual-token | `messaging.pushCloud.providers.list` | pushCloud.providers.list |
+| `messaging.pushCloud.applications` | `list` | `GET /backend/v3/api/messaging/push/applications` | dual-token | `messaging.pushCloud.applications.list` | pushCloud.applications.list |
+| `messaging.pushCloud.applications` | `create` | `POST /backend/v3/api/messaging/push/applications` | dual-token | `messaging.pushCloud.applications.create` | pushCloud.applications.create |
+| `messaging.pushCloud.applications` | `retrieve` | `GET /backend/v3/api/messaging/push/applications/{applicationId}` | dual-token | `messaging.pushCloud.applications.retrieve` | pushCloud.applications.retrieve |
+| `messaging.pushCloud.applications` | `update` | `PATCH /backend/v3/api/messaging/push/applications/{applicationId}` | dual-token | `messaging.pushCloud.applications.update` | pushCloud.applications.update |
+| `messaging.pushCloud.environments` | `list` | `GET /backend/v3/api/messaging/push/applications/{applicationId}/environments` | dual-token | `messaging.pushCloud.environments.list` | pushCloud.environments.list |
+| `messaging.pushCloud.environments` | `update` | `PATCH /backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}` | dual-token | `messaging.pushCloud.environments.update` | pushCloud.environments.update |
+| `messaging.pushCloud.credentials` | `list` | `GET /backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/credentials` | dual-token | `messaging.pushCloud.credentials.list` | pushCloud.credentials.list |
+| `messaging.pushCloud.credentials` | `create` | `POST /backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/credentials` | dual-token | `messaging.pushCloud.credentials.create` | pushCloud.credentials.create |
+| `messaging.pushCloud.credentials` | `revoke` | `POST /backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/credentials/{credentialId}/revoke` | dual-token | `messaging.pushCloud.credentials.revoke` | pushCloud.credentials.revoke |
+| `messaging.pushCloud.credentials` | `rotate` | `POST /backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/credentials/{credentialId}/rotate` | dual-token | `messaging.pushCloud.credentials.rotate` | pushCloud.credentials.rotate |
+| `messaging.pushCloud.providers.accounts` | `list` | `GET /backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/providers` | dual-token | `messaging.pushCloud.providers.accounts.list` | pushCloud.providers.accounts.list |
+| `messaging.pushCloud.providers.accounts` | `create` | `POST /backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/providers` | dual-token | `messaging.pushCloud.providers.accounts.create` | pushCloud.providers.accounts.create |
+| `messaging.pushCloud.providers.accounts` | `update` | `PUT /backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/providers/{providerAccountId}` | dual-token | `messaging.pushCloud.providers.accounts.update` | pushCloud.providers.accounts.update |
+| `messaging.pushCloud.providers.accounts` | `delete` | `DELETE /backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/providers/{providerAccountId}` | dual-token | `messaging.pushCloud.providers.accounts.delete` | pushCloud.providers.accounts.delete |
+| `messaging.pushCloud.messages` | `list` | `GET /backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/messages` | dual-token | `messaging.pushCloud.messages.list` | pushCloud.messages.list |
+| `messaging.pushCloud.messages` | `create` | `POST /backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/messages` | dual-token | `messaging.pushCloud.messages.create` | pushCloud.messages.send |
+| `messaging.pushCloud.messages` | `retrieve` | `GET /backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/messages/{messageId}` | dual-token | `messaging.pushCloud.messages.retrieve` | pushCloud.messages.retrieve |
+| `messaging.pushCloud.messages` | `cancel` | `POST /backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/messages/{messageId}/cancel` | dual-token | `messaging.pushCloud.messages.cancel` | pushCloud.messages.cancel |
+| `messaging.pushCloud.messages.deliveries` | `list` | `GET /backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/messages/{messageId}/deliveries` | dual-token | `messaging.pushCloud.messages.deliveries.list` | pushCloud.messages.deliveries.list |
+| `messaging.pushCloud.templates` | `list` | `GET /backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/templates` | dual-token | `messaging.pushCloud.templates.list` | pushCloud.templates.list |
+| `messaging.pushCloud.templates` | `create` | `POST /backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/templates` | dual-token | `messaging.pushCloud.templates.create` | pushCloud.templates.create |
+| `messaging.pushCloud.templates` | `update` | `PUT /backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/templates/{templateId}` | dual-token | `messaging.pushCloud.templates.update` | pushCloud.templates.update |
+| `messaging.pushCloud.templates` | `delete` | `DELETE /backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/templates/{templateId}` | dual-token | `messaging.pushCloud.templates.delete` | pushCloud.templates.delete |
+| `messaging.pushCloud.devices` | `list` | `GET /backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/devices` | dual-token | `messaging.pushCloud.devices.list` | pushCloud.devices.list |
+| `messaging.pushCloud.devices` | `delete` | `DELETE /backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/devices/{deviceId}` | dual-token | `messaging.pushCloud.devices.delete` | pushCloud.devices.delete |
+| `messaging.pushCloud.stats` | `retrieve` | `GET /backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/stats` | dual-token | `messaging.pushCloud.stats.retrieve` | pushCloud.stats.retrieve |
+| `messaging.pushCloud.usage` | `retrieve` | `GET /backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/usage` | dual-token | `messaging.pushCloud.usage.retrieve` | pushCloud.usage.retrieve |
+| `messaging.pushCloud.usage` | `list` | `GET /backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/usage/export` | dual-token | `messaging.pushCloud.usage.list` | pushCloud.usage.export |
 
 ### Language Packages
 

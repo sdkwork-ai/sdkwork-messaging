@@ -127,6 +127,54 @@
       "owner": "messaging-platform",
       "compliance_level": "L2",
       "lifecycle_status": "active"
+    },
+    {
+      "table_name": "messaging_push_application",
+      "owner": "messaging-platform",
+      "compliance_level": "L2",
+      "lifecycle_status": "active"
+    },
+    {
+      "table_name": "messaging_push_environment",
+      "owner": "messaging-platform",
+      "compliance_level": "L2",
+      "lifecycle_status": "active"
+    },
+    {
+      "table_name": "messaging_push_credential",
+      "owner": "messaging-platform",
+      "compliance_level": "L2",
+      "lifecycle_status": "active"
+    },
+    {
+      "table_name": "messaging_push_provider_account",
+      "owner": "messaging-platform",
+      "compliance_level": "L2",
+      "lifecycle_status": "active"
+    },
+    {
+      "table_name": "messaging_push_endpoint",
+      "owner": "messaging-platform",
+      "compliance_level": "L2",
+      "lifecycle_status": "active"
+    },
+    {
+      "table_name": "messaging_push_template",
+      "owner": "messaging-platform",
+      "compliance_level": "L2",
+      "lifecycle_status": "active"
+    },
+    {
+      "table_name": "messaging_push_receipt",
+      "owner": "messaging-platform",
+      "compliance_level": "L2",
+      "lifecycle_status": "active"
+    },
+    {
+      "table_name": "messaging_push_usage",
+      "owner": "messaging-platform",
+      "compliance_level": "L2",
+      "lifecycle_status": "active"
     }
   ]
 }

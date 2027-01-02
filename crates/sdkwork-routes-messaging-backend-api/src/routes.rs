@@ -137,7 +137,7 @@ fn page_info(page: i64, page_size: i64, total_items: i64) -> Value {
 }
 
 fn resource_response(status: StatusCode, item: Value) -> Response {
-    success_response(status, json!({ "item": item }))
+    success_response(status, json!({ "item": item, "requestId": uuid() }))
 }
 
 fn list_response(items: Vec<Value>, page: i64, page_size: i64, total_items: i64) -> Response {

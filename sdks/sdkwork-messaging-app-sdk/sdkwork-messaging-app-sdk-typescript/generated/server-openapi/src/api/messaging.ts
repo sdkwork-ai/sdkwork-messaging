@@ -1,8 +1,22 @@
 import { appApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { MessagingAnnouncement, MessagingAnnouncementReceiptResponse, MessagingNotification, MessagingNotificationReceiptResponse, MessagingPushDeviceRegisterRequest, MessagingPushDeviceResponse, MessagingVerificationCodeCreateRequest, MessagingVerificationCodeResponse, MessagingVerificationCodeVerifyRequest, MessagingVerificationCodeVerifyResponse, PageInfo } from '../types';
+import type { MessagingAnnouncement, MessagingAnnouncementReceiptResponse, MessagingNotification, MessagingNotificationReceiptResponse, MessagingPushAppDeviceRegisterRequest, MessagingPushAppDeviceUpdateRequest, MessagingPushDeviceRegisterRequest, MessagingPushDeviceResponse, MessagingPushEndpoint, MessagingPushEndpointResponse, MessagingPushReceiptRequest, MessagingPushReceiptResponse, MessagingVerificationCodeCreateRequest, MessagingVerificationCodeResponse, MessagingVerificationCodeVerifyRequest, MessagingVerificationCodeVerifyResponse, PageInfo } from '../types';
 
+
+export class MessagingPushReceiptsApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** pushReceipts.create */
+  async create(body: MessagingPushReceiptRequest, requestOptions?: ApiRequestOptions): Promise<MessagingPushReceiptResponse> {
+    return this.client.request<MessagingPushReceiptResponse>(appApiPath(`/messaging/push/receipts`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'item' });
+  }
+}
 
 export interface MessagingVerificationCodesCreateParams {
   idempotencyKey: string;
@@ -43,6 +57,57 @@ export class MessagingVerificationCodesApi {
   }
 }
 
+export interface MessagingPushDevicesMyListParams {
+  applicationId?: string;
+  environment?: 'development' | 'test' | 'production';
+  page?: number;
+  pageSize?: number;
+}
+
+export interface MessagingPushDevicesMyDeleteParams {
+  applicationId: string;
+  environment: 'development' | 'test' | 'production';
+}
+
+export class MessagingPushDevicesMyApi {
+  private client: HttpClient;
+
+  constructor(client: HttpClient) {
+    this.client = client;
+  }
+
+
+/** pushDevices.my.list */
+  async list(params?: MessagingPushDevicesMyListParams, requestOptions?: ApiRequestOptions): Promise<{ items: MessagingPushEndpoint[]; pageInfo: PageInfo; }> {
+    const query = buildQueryString([
+      { name: 'application_id', value: params?.applicationId, style: 'form', explode: true, allowReserved: false },
+      { name: 'environment', value: params?.environment, style: 'form', explode: true, allowReserved: false },
+      { name: 'page', value: params?.page, style: 'form', explode: true, allowReserved: false },
+      { name: 'page_size', value: params?.pageSize, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<{ items: MessagingPushEndpoint[]; pageInfo: PageInfo; }>(appendQueryString(appApiPath(`/messaging/push/devices`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
+  }
+
+/** pushDevices.my.register */
+  async create(body: MessagingPushAppDeviceRegisterRequest, requestOptions?: ApiRequestOptions): Promise<MessagingPushEndpointResponse> {
+    return this.client.request<MessagingPushEndpointResponse>(appApiPath(`/messaging/push/devices`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'item' });
+  }
+
+/** pushDevices.my.update */
+  async update(deviceId: string, body: MessagingPushAppDeviceUpdateRequest, requestOptions?: ApiRequestOptions): Promise<MessagingPushEndpointResponse> {
+    return this.client.request<MessagingPushEndpointResponse>(appApiPath(`/messaging/push/devices/${serializePathParameter(deviceId, { name: 'deviceId', style: 'simple', explode: false })}`), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'PATCH' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'item' });
+  }
+
+/** pushDevices.my.unregister */
+  async delete(deviceId: string, params: MessagingPushDevicesMyDeleteParams, requestOptions?: ApiRequestOptions): Promise<void> {
+    const query = buildQueryString([
+      { name: 'application_id', value: params.applicationId, style: 'form', explode: true, allowReserved: false },
+      { name: 'environment', value: params.environment, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<void>(appendQueryString(appApiPath(`/messaging/push/devices/${serializePathParameter(deviceId, { name: 'deviceId', style: 'simple', explode: false })}`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'DELETE' as any });
+  }
+}
+
 export interface MessagingPushDevicesCreateParams {
   idempotencyKey: string;
 }
@@ -53,9 +118,11 @@ export interface MessagingPushDevicesDeleteParams {
 
 export class MessagingPushDevicesApi {
   private client: HttpClient;
+  public readonly my: MessagingPushDevicesMyApi;
 
   constructor(client: HttpClient) {
     this.client = client;
+    this.my = new MessagingPushDevicesMyApi(client);
   }
 
 
@@ -163,12 +230,14 @@ export class MessagingApi {
   public readonly announcements: MessagingAnnouncementsApi;
   public readonly pushDevices: MessagingPushDevicesApi;
   public readonly verificationCodes: MessagingVerificationCodesApi;
+  public readonly pushReceipts: MessagingPushReceiptsApi;
 
   constructor(client: HttpClient) {
     this.notifications = new MessagingNotificationsApi(client);
     this.announcements = new MessagingAnnouncementsApi(client);
     this.pushDevices = new MessagingPushDevicesApi(client);
     this.verificationCodes = new MessagingVerificationCodesApi(client);
+    this.pushReceipts = new MessagingPushReceiptsApi(client);
   }
 
 }

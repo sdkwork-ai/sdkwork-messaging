@@ -1,0 +1,546 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.route.manifest",
+  "packageName": "sdkwork-routes-messaging-push-open-api",
+  "surface": "open-api",
+  "owner": "sdkwork-messaging",
+  "domain": "messaging",
+  "capability": "push",
+  "apiAuthority": "sdkwork-messaging-open-api",
+  "sdkFamily": "sdkwork-messaging-sdk",
+  "prefix": "/messaging/v3/api",
+  "source": {
+    "crateRoot": "crates/sdkwork-routes-messaging-push-open-api",
+    "crateImport": "sdkwork_routes_messaging_push_open_api"
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/messaging/v3/api/push/messages",
+      "operationId": "pushMessages.list",
+      "tags": [
+        "push"
+      ],
+      "auth": {
+        "mode": "api-key",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::handlers",
+        "name": "pushMessages_list"
+      },
+      "schemas": {
+        "request": null,
+        "response": "MessagingPushMessageListResponse",
+        "problem": "ProblemDetail"
+      },
+      "idempotency": {
+        "required": false,
+        "header": null
+      },
+      "ownership": {
+        "owner": "sdkwork-messaging",
+        "apiAuthority": "sdkwork-messaging-open-api"
+      },
+      "source": {
+        "file": "src/lib.rs",
+        "routeCrate": "sdkwork-routes-messaging-push-open-api"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/messaging/v3/api/push/messages",
+      "operationId": "pushMessages.create",
+      "tags": [
+        "push"
+      ],
+      "auth": {
+        "mode": "api-key",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::handlers",
+        "name": "pushMessages_create"
+      },
+      "schemas": {
+        "request": "MessagingPushMessageSendRequest",
+        "response": "MessagingPushMessageResponse",
+        "problem": "ProblemDetail"
+      },
+      "idempotency": {
+        "required": true,
+        "header": "Idempotency-Key"
+      },
+      "ownership": {
+        "owner": "sdkwork-messaging",
+        "apiAuthority": "sdkwork-messaging-open-api"
+      },
+      "source": {
+        "file": "src/lib.rs",
+        "routeCrate": "sdkwork-routes-messaging-push-open-api"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/messaging/v3/api/push/messages/{messageId}",
+      "operationId": "pushMessages.retrieve",
+      "tags": [
+        "push"
+      ],
+      "auth": {
+        "mode": "api-key",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::handlers",
+        "name": "pushMessages_retrieve"
+      },
+      "schemas": {
+        "request": null,
+        "response": "MessagingPushMessageResponse",
+        "problem": "ProblemDetail"
+      },
+      "idempotency": {
+        "required": false,
+        "header": null
+      },
+      "ownership": {
+        "owner": "sdkwork-messaging",
+        "apiAuthority": "sdkwork-messaging-open-api"
+      },
+      "source": {
+        "file": "src/lib.rs",
+        "routeCrate": "sdkwork-routes-messaging-push-open-api"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/messaging/v3/api/push/messages/{messageId}/deliveries",
+      "operationId": "pushMessages.deliveries.list",
+      "tags": [
+        "push"
+      ],
+      "auth": {
+        "mode": "api-key",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::handlers",
+        "name": "pushMessages_deliveries_list"
+      },
+      "schemas": {
+        "request": null,
+        "response": "MessagingPushDeliveryListResponse",
+        "problem": "ProblemDetail"
+      },
+      "idempotency": {
+        "required": false,
+        "header": null
+      },
+      "ownership": {
+        "owner": "sdkwork-messaging",
+        "apiAuthority": "sdkwork-messaging-open-api"
+      },
+      "source": {
+        "file": "src/lib.rs",
+        "routeCrate": "sdkwork-routes-messaging-push-open-api"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/messaging/v3/api/push/messages/{messageId}/cancel",
+      "operationId": "pushMessages.cancel",
+      "tags": [
+        "push"
+      ],
+      "auth": {
+        "mode": "api-key",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::handlers",
+        "name": "pushMessages_cancel"
+      },
+      "schemas": {
+        "request": null,
+        "response": "MessagingPushMessageResponse",
+        "problem": "ProblemDetail"
+      },
+      "idempotency": {
+        "required": false,
+        "header": null
+      },
+      "ownership": {
+        "owner": "sdkwork-messaging",
+        "apiAuthority": "sdkwork-messaging-open-api"
+      },
+      "source": {
+        "file": "src/lib.rs",
+        "routeCrate": "sdkwork-routes-messaging-push-open-api"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/messaging/v3/api/push/devices",
+      "operationId": "pushDevices.list",
+      "tags": [
+        "push"
+      ],
+      "auth": {
+        "mode": "api-key",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::handlers",
+        "name": "pushDevices_list"
+      },
+      "schemas": {
+        "request": null,
+        "response": "MessagingPushEndpointListResponse",
+        "problem": "ProblemDetail"
+      },
+      "idempotency": {
+        "required": false,
+        "header": null
+      },
+      "ownership": {
+        "owner": "sdkwork-messaging",
+        "apiAuthority": "sdkwork-messaging-open-api"
+      },
+      "source": {
+        "file": "src/lib.rs",
+        "routeCrate": "sdkwork-routes-messaging-push-open-api"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/messaging/v3/api/push/devices",
+      "operationId": "pushDevices.create",
+      "tags": [
+        "push"
+      ],
+      "auth": {
+        "mode": "api-key",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::handlers",
+        "name": "pushDevices_create"
+      },
+      "schemas": {
+        "request": "MessagingPushEndpointRegisterRequest",
+        "response": "MessagingPushEndpointResponse",
+        "problem": "ProblemDetail"
+      },
+      "idempotency": {
+        "required": false,
+        "header": null
+      },
+      "ownership": {
+        "owner": "sdkwork-messaging",
+        "apiAuthority": "sdkwork-messaging-open-api"
+      },
+      "source": {
+        "file": "src/lib.rs",
+        "routeCrate": "sdkwork-routes-messaging-push-open-api"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/messaging/v3/api/push/devices/{deviceId}",
+      "operationId": "pushDevices.retrieve",
+      "tags": [
+        "push"
+      ],
+      "auth": {
+        "mode": "api-key",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::handlers",
+        "name": "pushDevices_retrieve"
+      },
+      "schemas": {
+        "request": null,
+        "response": "MessagingPushEndpointResponse",
+        "problem": "ProblemDetail"
+      },
+      "idempotency": {
+        "required": false,
+        "header": null
+      },
+      "ownership": {
+        "owner": "sdkwork-messaging",
+        "apiAuthority": "sdkwork-messaging-open-api"
+      },
+      "source": {
+        "file": "src/lib.rs",
+        "routeCrate": "sdkwork-routes-messaging-push-open-api"
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/messaging/v3/api/push/devices/{deviceId}",
+      "operationId": "pushDevices.update",
+      "tags": [
+        "push"
+      ],
+      "auth": {
+        "mode": "api-key",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::handlers",
+        "name": "pushDevices_update"
+      },
+      "schemas": {
+        "request": "MessagingPushEndpointUpdateRequest",
+        "response": "MessagingPushEndpointResponse",
+        "problem": "ProblemDetail"
+      },
+      "idempotency": {
+        "required": false,
+        "header": null
+      },
+      "ownership": {
+        "owner": "sdkwork-messaging",
+        "apiAuthority": "sdkwork-messaging-open-api"
+      },
+      "source": {
+        "file": "src/lib.rs",
+        "routeCrate": "sdkwork-routes-messaging-push-open-api"
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/messaging/v3/api/push/devices/{deviceId}",
+      "operationId": "pushDevices.delete",
+      "tags": [
+        "push"
+      ],
+      "auth": {
+        "mode": "api-key",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::handlers",
+        "name": "pushDevices_delete"
+      },
+      "schemas": {
+        "request": null,
+        "response": null,
+        "problem": "ProblemDetail"
+      },
+      "idempotency": {
+        "required": false,
+        "header": null
+      },
+      "ownership": {
+        "owner": "sdkwork-messaging",
+        "apiAuthority": "sdkwork-messaging-open-api"
+      },
+      "source": {
+        "file": "src/lib.rs",
+        "routeCrate": "sdkwork-routes-messaging-push-open-api"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/messaging/v3/api/push/templates",
+      "operationId": "pushTemplates.list",
+      "tags": [
+        "push"
+      ],
+      "auth": {
+        "mode": "api-key",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::handlers",
+        "name": "pushTemplates_list"
+      },
+      "schemas": {
+        "request": null,
+        "response": "MessagingPushTemplateListResponse",
+        "problem": "ProblemDetail"
+      },
+      "idempotency": {
+        "required": false,
+        "header": null
+      },
+      "ownership": {
+        "owner": "sdkwork-messaging",
+        "apiAuthority": "sdkwork-messaging-open-api"
+      },
+      "source": {
+        "file": "src/lib.rs",
+        "routeCrate": "sdkwork-routes-messaging-push-open-api"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/messaging/v3/api/push/templates",
+      "operationId": "pushTemplates.create",
+      "tags": [
+        "push"
+      ],
+      "auth": {
+        "mode": "api-key",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::handlers",
+        "name": "pushTemplates_create"
+      },
+      "schemas": {
+        "request": "MessagingPushTemplateCreateRequest",
+        "response": "MessagingPushTemplateResponse",
+        "problem": "ProblemDetail"
+      },
+      "idempotency": {
+        "required": false,
+        "header": null
+      },
+      "ownership": {
+        "owner": "sdkwork-messaging",
+        "apiAuthority": "sdkwork-messaging-open-api"
+      },
+      "source": {
+        "file": "src/lib.rs",
+        "routeCrate": "sdkwork-routes-messaging-push-open-api"
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/messaging/v3/api/push/templates/{templateId}",
+      "operationId": "pushTemplates.update",
+      "tags": [
+        "push"
+      ],
+      "auth": {
+        "mode": "api-key",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::handlers",
+        "name": "pushTemplates_update"
+      },
+      "schemas": {
+        "request": "MessagingPushTemplateUpdateRequest",
+        "response": "MessagingPushTemplateResponse",
+        "problem": "ProblemDetail"
+      },
+      "idempotency": {
+        "required": false,
+        "header": null
+      },
+      "ownership": {
+        "owner": "sdkwork-messaging",
+        "apiAuthority": "sdkwork-messaging-open-api"
+      },
+      "source": {
+        "file": "src/lib.rs",
+        "routeCrate": "sdkwork-routes-messaging-push-open-api"
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/messaging/v3/api/push/templates/{templateId}",
+      "operationId": "pushTemplates.delete",
+      "tags": [
+        "push"
+      ],
+      "auth": {
+        "mode": "api-key",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::handlers",
+        "name": "pushTemplates_delete"
+      },
+      "schemas": {
+        "request": null,
+        "response": null,
+        "problem": "ProblemDetail"
+      },
+      "idempotency": {
+        "required": false,
+        "header": null
+      },
+      "ownership": {
+        "owner": "sdkwork-messaging",
+        "apiAuthority": "sdkwork-messaging-open-api"
+      },
+      "source": {
+        "file": "src/lib.rs",
+        "routeCrate": "sdkwork-routes-messaging-push-open-api"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/messaging/v3/api/push/usage",
+      "operationId": "pushUsage.retrieve",
+      "tags": [
+        "push"
+      ],
+      "auth": {
+        "mode": "api-key",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::handlers",
+        "name": "pushUsage_retrieve"
+      },
+      "schemas": {
+        "request": null,
+        "response": "MessagingPushUsageResponse",
+        "problem": "ProblemDetail"
+      },
+      "idempotency": {
+        "required": false,
+        "header": null
+      },
+      "ownership": {
+        "owner": "sdkwork-messaging",
+        "apiAuthority": "sdkwork-messaging-open-api"
+      },
+      "source": {
+        "file": "src/lib.rs",
+        "routeCrate": "sdkwork-routes-messaging-push-open-api"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/messaging/v3/api/push/usage/export",
+      "operationId": "pushUsage.list",
+      "tags": [
+        "push"
+      ],
+      "auth": {
+        "mode": "api-key",
+        "required": true
+      },
+      "handler": {
+        "module": "crate::handlers",
+        "name": "pushUsage_list"
+      },
+      "schemas": {
+        "request": null,
+        "response": "MessagingPushUsageExportResponse",
+        "problem": "ProblemDetail"
+      },
+      "idempotency": {
+        "required": false,
+        "header": null
+      },
+      "ownership": {
+        "owner": "sdkwork-messaging",
+        "apiAuthority": "sdkwork-messaging-open-api"
+      },
+      "source": {
+        "file": "src/lib.rs",
+        "routeCrate": "sdkwork-routes-messaging-push-open-api"
+      }
+    }
+  ]
+}

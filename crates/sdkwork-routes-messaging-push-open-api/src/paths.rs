@@ -20,3 +20,5 @@ pub const TEMPLATES: &str = "/messaging/v3/api/push/templates";
 pub const TEMPLATE: &str = "/messaging/v3/api/push/templates/{templateId}";
 /// Usage summary.
 pub const USAGE: &str = "/messaging/v3/api/push/usage";
+/// Monthly usage export with per-day activity.
+pub const USAGE_EXPORT: &str = "/messaging/v3/api/push/usage/export";

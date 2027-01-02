@@ -21,6 +21,13 @@ const families = [
     surface: "backend-api",
     routeManifest: "sdkwork-routes-messaging-backend-api.route-manifest.json",
   },
+  {
+    family: "sdkwork-messaging-sdk",
+    authority: "sdkwork-messaging-open-api",
+    prefix: "/messaging/v3/api",
+    surface: "open-api",
+    routeManifest: "sdkwork-routes-messaging-push-open-api.route-manifest.json",
+  },
 ];
 
 const forbiddenLegacyArtifacts = [

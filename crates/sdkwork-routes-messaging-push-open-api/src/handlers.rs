@@ -1,5 +1,7 @@
 //! Cloud push Open API handlers (`/messaging/v3/api/push`).
 
+#![allow(clippy::result_large_err)]
+
 use std::sync::Arc;
 
 use axum::extract::rejection::{JsonRejection, PathRejection, QueryRejection};
@@ -16,7 +18,7 @@ use sdkwork_messaging_push_service::{PushError, PushErrorKind, PushService};
 use sdkwork_utils_rust::uuid;
 use sdkwork_web_core::{WebApiSurface, WebAuthLevel, WebRequestContext};
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 
 use crate::auth::environment_name;
 use crate::paths;
@@ -24,6 +26,7 @@ use crate::paths;
 /// Shared Open API router state.
 #[derive(Clone)]
 pub struct PushOpenRouterState {
+    /// Shared cloud push application service.
     pub service: Arc<PushService>,
 }
 
@@ -37,11 +40,17 @@ pub fn build_open_api_router(service: Arc<PushService>) -> Router {
         .route(paths::DEVICES, get(list_devices).post(register_device))
         .route(
             paths::DEVICE,
-            get(get_device).patch(update_device).delete(unregister_device),
+            get(get_device)
+                .patch(update_device)
+                .delete(unregister_device),
         )
         .route(paths::TEMPLATES, get(list_templates).post(create_template))
-        .route(paths::TEMPLATE, put(update_template).delete(delete_template))
+        .route(
+            paths::TEMPLATE,
+            put(update_template).delete(delete_template),
+        )
         .route(paths::USAGE, get(get_usage))
+        .route(paths::USAGE_EXPORT, get(export_usage))
         .with_state(PushOpenRouterState { service })
 }
 
@@ -78,13 +87,36 @@ fn problem_response(status: StatusCode, title: &str, detail: impl Into<String>) 
 
 fn problem(error: PushError) -> Response {
     match error.kind() {
-        PushErrorKind::BadRequest => problem_response(StatusCode::BAD_REQUEST, "Bad Request", error.message()),
-        PushErrorKind::Unauthorized => problem_response(StatusCode::UNAUTHORIZED, "Unauthorized", error.message()),
-        PushErrorKind::Forbidden => problem_response(StatusCode::FORBIDDEN, "Forbidden", error.message()),
-        PushErrorKind::NotFound => problem_response(StatusCode::NOT_FOUND, "Not Found", error.message()),
-        PushErrorKind::Conflict => problem_response(StatusCode::CONFLICT, "Conflict", error.message()),
-        PushErrorKind::Unavailable => problem_response(StatusCode::SERVICE_UNAVAILABLE, "Service Unavailable", error.message()),
-        PushErrorKind::Internal => problem_response(StatusCode::INTERNAL_SERVER_ERROR, "Internal Server Error", "internal push service error"),
+        PushErrorKind::BadRequest => {
+            problem_response(StatusCode::BAD_REQUEST, "Bad Request", error.message())
+        }
+        PushErrorKind::Unauthorized => {
+            problem_response(StatusCode::UNAUTHORIZED, "Unauthorized", error.message())
+        }
+        PushErrorKind::Forbidden => {
+            problem_response(StatusCode::FORBIDDEN, "Forbidden", error.message())
+        }
+        PushErrorKind::NotFound => {
+            problem_response(StatusCode::NOT_FOUND, "Not Found", error.message())
+        }
+        PushErrorKind::Conflict => {
+            problem_response(StatusCode::CONFLICT, "Conflict", error.message())
+        }
+        PushErrorKind::TooManyRequests => problem_response(
+            StatusCode::TOO_MANY_REQUESTS,
+            "Too Many Requests",
+            error.message(),
+        ),
+        PushErrorKind::Unavailable => problem_response(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Service Unavailable",
+            error.message(),
+        ),
+        PushErrorKind::Internal => problem_response(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Internal Server Error",
+            "internal push service error",
+        ),
     }
 }
 
@@ -100,7 +132,7 @@ fn success(status: StatusCode, data: Value) -> Response {
 }
 
 fn item_response(status: StatusCode, item: Value) -> Response {
-    success(status, json!({"item": item}))
+    success(status, json!({"item": item, "requestId": uuid()}))
 }
 
 fn page_info(page: i64, page_size: i64, total_items: i64) -> Value {
@@ -130,6 +162,7 @@ fn list_response<T: serde::Serialize>(
                 json!({
                     "items": items,
                     "pageInfo": page_info(page.page, page.page_size, page.total_items),
+                    "requestId": uuid(),
                 }),
             ),
             _ => problem_response(
@@ -142,7 +175,10 @@ fn list_response<T: serde::Serialize>(
     }
 }
 
-fn serialized_item<T: serde::Serialize>(status: StatusCode, result: Result<T, PushError>) -> Response {
+fn serialized_item<T: serde::Serialize>(
+    status: StatusCode,
+    result: Result<T, PushError>,
+) -> Response {
     match result {
         Ok(value) => match serde_json::to_value(value) {
             Ok(item) => item_response(status, item),
@@ -181,7 +217,9 @@ fn idempotency_key(headers: &HeaderMap) -> Result<String, Response> {
     Ok(value.to_string())
 }
 
-fn parse_body<T: for<'de> Deserialize<'de>>(payload: Result<Json<T>, JsonRejection>) -> Result<T, Response> {
+fn parse_body<T: for<'de> Deserialize<'de>>(
+    payload: Result<Json<T>, JsonRejection>,
+) -> Result<T, Response> {
     payload.map(|Json(value)| value).map_err(|_| {
         problem_response(
             StatusCode::BAD_REQUEST,
@@ -225,14 +263,20 @@ fn scope_for(ctx: &WebRequestContext, required_scope: &str) -> Result<PushScope,
             format!("credential lacks required scope `{required_scope}`"),
         ));
     }
-    let tenant_id = principal
-        .tenant_id()
-        .parse::<i64>()
-        .map_err(|_| problem_response(StatusCode::UNAUTHORIZED, "Unauthorized", "invalid tenant scope"))?;
-    let organization_id = principal
-        .organization_scope()
-        .parse::<i64>()
-        .map_err(|_| problem_response(StatusCode::UNAUTHORIZED, "Unauthorized", "invalid organization scope"))?;
+    let tenant_id = principal.tenant_id().parse::<i64>().map_err(|_| {
+        problem_response(
+            StatusCode::UNAUTHORIZED,
+            "Unauthorized",
+            "invalid tenant scope",
+        )
+    })?;
+    let organization_id = principal.organization_scope().parse::<i64>().map_err(|_| {
+        problem_response(
+            StatusCode::UNAUTHORIZED,
+            "Unauthorized",
+            "invalid organization scope",
+        )
+    })?;
     let application_id = principal.app_id().trim();
     if application_id.is_empty() {
         return Err(problem_response(
@@ -340,7 +384,13 @@ async fn list_messages(
     };
     let Query(query) = match query {
         Ok(query) => query,
-        Err(_) => return problem_response(StatusCode::BAD_REQUEST, "Bad Request", "query parameters are invalid"),
+        Err(_) => {
+            return problem_response(
+                StatusCode::BAD_REQUEST,
+                "Bad Request",
+                "query parameters are invalid",
+            )
+        }
     };
     let (page, page_size) = match query_page(query.page, query.page_size) {
         Ok(bounds) => bounds,
@@ -393,9 +443,18 @@ async fn get_message(
     };
     let Path(message_id) = match path {
         Ok(path) => path,
-        Err(_) => return problem_response(StatusCode::BAD_REQUEST, "Bad Request", "path parameters are invalid"),
+        Err(_) => {
+            return problem_response(
+                StatusCode::BAD_REQUEST,
+                "Bad Request",
+                "path parameters are invalid",
+            )
+        }
     };
-    serialized_item(StatusCode::OK, state.service.get_message(&scope, &message_id).await)
+    serialized_item(
+        StatusCode::OK,
+        state.service.get_message(&scope, &message_id).await,
+    )
 }
 
 async fn list_deliveries(
@@ -410,7 +469,13 @@ async fn list_deliveries(
     };
     let Query(query) = match query {
         Ok(query) => query,
-        Err(_) => return problem_response(StatusCode::BAD_REQUEST, "Bad Request", "query parameters are invalid"),
+        Err(_) => {
+            return problem_response(
+                StatusCode::BAD_REQUEST,
+                "Bad Request",
+                "query parameters are invalid",
+            )
+        }
     };
     let (page, page_size) = match query_page(query.page, query.page_size) {
         Ok(bounds) => bounds,
@@ -452,7 +517,13 @@ async fn list_devices(
     };
     let Query(query) = match query {
         Ok(query) => query,
-        Err(_) => return problem_response(StatusCode::BAD_REQUEST, "Bad Request", "query parameters are invalid"),
+        Err(_) => {
+            return problem_response(
+                StatusCode::BAD_REQUEST,
+                "Bad Request",
+                "query parameters are invalid",
+            )
+        }
     };
     let (page, page_size) = match query_page(query.page, query.page_size) {
         Ok(bounds) => bounds,
@@ -464,7 +535,12 @@ async fn list_devices(
         provider: query.provider,
         status: query.status,
     };
-    list_response(state.service.list_endpoints(&scope, page, page_size, &filter).await)
+    list_response(
+        state
+            .service
+            .list_endpoints(&scope, page, page_size, &filter)
+            .await,
+    )
 }
 
 async fn register_device(
@@ -482,7 +558,10 @@ async fn register_device(
     };
     serialized_item(
         StatusCode::CREATED,
-        state.service.register_endpoint(&scope, &command, None).await,
+        state
+            .service
+            .register_endpoint(&scope, &command, None)
+            .await,
     )
 }
 
@@ -495,7 +574,10 @@ async fn get_device(
         Ok(scope) => scope,
         Err(response) => return response,
     };
-    serialized_item(StatusCode::OK, state.service.get_endpoint(&scope, &device_id).await)
+    serialized_item(
+        StatusCode::OK,
+        state.service.get_endpoint(&scope, &device_id).await,
+    )
 }
 
 async fn update_device(
@@ -530,7 +612,11 @@ async fn unregister_device(
         Ok(scope) => scope,
         Err(response) => return response,
     };
-    match state.service.unregister_endpoint(&scope, &device_id, None).await {
+    match state
+        .service
+        .unregister_endpoint(&scope, &device_id, None)
+        .await
+    {
         Ok(()) => StatusCode::NO_CONTENT.into_response(),
         Err(error) => problem(error),
     }
@@ -549,7 +635,13 @@ async fn list_templates(
     };
     let Query(query) = match query {
         Ok(query) => query,
-        Err(_) => return problem_response(StatusCode::BAD_REQUEST, "Bad Request", "query parameters are invalid"),
+        Err(_) => {
+            return problem_response(
+                StatusCode::BAD_REQUEST,
+                "Bad Request",
+                "query parameters are invalid",
+            )
+        }
     };
     let (page, page_size) = match query_page(query.page, query.page_size) {
         Ok(bounds) => bounds,
@@ -634,10 +726,47 @@ async fn get_usage(
     };
     let Query(query) = match query {
         Ok(query) => query,
-        Err(_) => return problem_response(StatusCode::BAD_REQUEST, "Bad Request", "query parameters are invalid"),
+        Err(_) => {
+            return problem_response(
+                StatusCode::BAD_REQUEST,
+                "Bad Request",
+                "query parameters are invalid",
+            )
+        }
     };
     serialized_item(
         StatusCode::OK,
-        state.service.get_usage(&scope, query.period.as_deref()).await,
+        state
+            .service
+            .get_usage(&scope, query.period.as_deref())
+            .await,
+    )
+}
+
+async fn export_usage(
+    State(state): State<PushOpenRouterState>,
+    Extension(ctx): Extension<WebRequestContext>,
+    query: Result<Query<UsageQuery>, QueryRejection>,
+) -> Response {
+    let scope = match scope_for(&ctx, "push.read") {
+        Ok(scope) => scope,
+        Err(response) => return response,
+    };
+    let Query(query) = match query {
+        Ok(query) => query,
+        Err(_) => {
+            return problem_response(
+                StatusCode::BAD_REQUEST,
+                "Bad Request",
+                "query parameters are invalid",
+            )
+        }
+    };
+    serialized_item(
+        StatusCode::OK,
+        state
+            .service
+            .export_usage(&scope, query.period.as_deref())
+            .await,
     )
 }

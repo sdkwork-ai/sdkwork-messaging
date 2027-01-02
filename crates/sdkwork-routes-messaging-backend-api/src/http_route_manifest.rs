@@ -2,6 +2,24 @@ use sdkwork_web_core::{HttpMethod, HttpRoute, HttpRouteManifest};
 
 use crate::paths::SDK_DOMAIN;
 
+const fn push_read(
+    method: HttpMethod,
+    path: &'static str,
+    operation_id: &'static str,
+) -> HttpRoute {
+    HttpRoute::dual_token(method, path, SDK_DOMAIN, operation_id)
+        .with_required_permission("messaging.pushMessages.get")
+}
+
+const fn push_write(
+    method: HttpMethod,
+    path: &'static str,
+    operation_id: &'static str,
+) -> HttpRoute {
+    HttpRoute::dual_token(method, path, SDK_DOMAIN, operation_id)
+        .with_required_permission("messaging.pushMessages.post")
+}
+
 const HTTP_ROUTES: &[HttpRoute] = &[
     HttpRoute::dual_token(
         HttpMethod::Get,
@@ -388,6 +406,43 @@ const HTTP_ROUTES: &[HttpRoute] = &[
     )
     .with_required_permission("messaging.templates.put")
     .with_idempotent(true),
+    // Cloud push console operations. All use the existing pushMessages
+    // read/write permission pair so IAM role grants need no migration.
+    push_read(HttpMethod::Get, "/backend/v3/api/messaging/push/providers", "pushCloud.providers.list"),
+    push_read(HttpMethod::Get, "/backend/v3/api/messaging/push/applications", "pushCloud.applications.list"),
+    push_write(HttpMethod::Post, "/backend/v3/api/messaging/push/applications", "pushCloud.applications.create"),
+    push_read(HttpMethod::Get, "/backend/v3/api/messaging/push/applications/{applicationId}", "pushCloud.applications.retrieve"),
+    push_write(HttpMethod::Patch, "/backend/v3/api/messaging/push/applications/{applicationId}", "pushCloud.applications.update"),
+    push_read(HttpMethod::Get, "/backend/v3/api/messaging/push/applications/{applicationId}/environments", "pushCloud.environments.list"),
+    push_write(HttpMethod::Patch, "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}", "pushCloud.environments.update"),
+    push_read(HttpMethod::Get, "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/credentials", "pushCloud.credentials.list"),
+    push_write(HttpMethod::Post, "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/credentials", "pushCloud.credentials.create"),
+    push_write(HttpMethod::Post, "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/credentials/{credentialId}/revoke", "pushCloud.credentials.revoke"),
+    push_write(HttpMethod::Post, "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/credentials/{credentialId}/rotate", "pushCloud.credentials.rotate"),
+    push_read(HttpMethod::Get, "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/providers", "pushCloud.providers.accounts.list"),
+    push_write(HttpMethod::Post, "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/providers", "pushCloud.providers.accounts.create"),
+    push_write(HttpMethod::Put, "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/providers/{providerAccountId}", "pushCloud.providers.accounts.update"),
+    push_write(HttpMethod::Delete, "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/providers/{providerAccountId}", "pushCloud.providers.accounts.delete"),
+    push_read(HttpMethod::Get, "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/messages", "pushCloud.messages.list"),
+    HttpRoute::dual_token(
+        HttpMethod::Post,
+        "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/messages",
+        SDK_DOMAIN,
+        "pushCloud.messages.send",
+    )
+    .with_required_permission("messaging.pushMessages.post")
+    .with_idempotent(true),
+    push_read(HttpMethod::Get, "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/messages/{messageId}", "pushCloud.messages.retrieve"),
+    push_write(HttpMethod::Post, "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/messages/{messageId}/cancel", "pushCloud.messages.cancel"),
+    push_read(HttpMethod::Get, "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/messages/{messageId}/deliveries", "pushCloud.messages.deliveries.list"),
+    push_read(HttpMethod::Get, "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/templates", "pushCloud.templates.list"),
+    push_write(HttpMethod::Post, "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/templates", "pushCloud.templates.create"),
+    push_write(HttpMethod::Put, "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/templates/{templateId}", "pushCloud.templates.update"),
+    push_write(HttpMethod::Delete, "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/templates/{templateId}", "pushCloud.templates.delete"),
+    push_read(HttpMethod::Get, "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/devices", "pushCloud.devices.list"),
+    push_write(HttpMethod::Delete, "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/devices/{deviceId}", "pushCloud.devices.delete"),
+    push_read(HttpMethod::Get, "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/stats", "pushCloud.stats.retrieve"),
+    push_read(HttpMethod::Get, "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/usage", "pushCloud.usage.retrieve"),
 ];
 
 pub fn backend_route_manifest() -> HttpRouteManifest {

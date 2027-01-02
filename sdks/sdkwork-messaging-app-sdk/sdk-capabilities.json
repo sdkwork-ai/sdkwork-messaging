@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "kind": "sdkwork.sdk.capabilities",
   "templateVersion": "1",
-  "sourceFingerprint": "sha256:ab16f1120d91884ae1bbfe34cda70c25c2b34e6036daa31a29e524f4957102be",
+  "sourceFingerprint": "sha256:da061f9277f77238001544fb181cf66a0e1e53580a1b047c0a6b26da79ef0090",
   "generatedBy": "sdkwork-specs/tools/sync-sdk-docs.mjs",
   "sdkFamily": "sdkwork-messaging-app-sdk",
   "sdkName": "sdkwork-messaging-app-sdk",
@@ -101,6 +101,63 @@
           "path": "/app/v3/api/messaging/push_devices/{deviceId}",
           "auth": "dual-token",
           "summary": "messaging.pushDevices.unregister"
+        }
+      ]
+    },
+    {
+      "name": "messaging.pushDevices.my",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "pushDevices.my.list",
+          "callPath": "messaging.pushDevices.my.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/messaging/push/devices",
+          "auth": "dual-token",
+          "summary": "pushDevices.my.list"
+        },
+        {
+          "operationId": "pushDevices.my.create",
+          "callPath": "messaging.pushDevices.my.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/messaging/push/devices",
+          "auth": "dual-token",
+          "summary": "pushDevices.my.register"
+        },
+        {
+          "operationId": "pushDevices.my.update",
+          "callPath": "messaging.pushDevices.my.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/app/v3/api/messaging/push/devices/{deviceId}",
+          "auth": "dual-token",
+          "summary": "pushDevices.my.update"
+        },
+        {
+          "operationId": "pushDevices.my.delete",
+          "callPath": "messaging.pushDevices.my.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/app/v3/api/messaging/push/devices/{deviceId}",
+          "auth": "dual-token",
+          "summary": "pushDevices.my.unregister"
+        }
+      ]
+    },
+    {
+      "name": "messaging.pushReceipts",
+      "tag": "messaging",
+      "operations": [
+        {
+          "operationId": "pushReceipts.create",
+          "callPath": "messaging.pushReceipts.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/messaging/push/receipts",
+          "auth": "dual-token",
+          "summary": "pushReceipts.create"
         }
       ]
     },

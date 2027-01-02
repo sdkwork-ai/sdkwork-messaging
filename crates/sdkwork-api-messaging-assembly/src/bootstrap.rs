@@ -3,8 +3,12 @@
 use std::sync::Arc;
 
 use sdkwork_database_sqlx::DatabasePool;
+use sdkwork_messaging_push_repository_sqlx::PostgresPushStore;
+use sdkwork_messaging_push_service::{
+    AesGcmPushSecretCodec, OpenLibsPushProviderFactory, PushService,
+};
 use sdkwork_routes_messaging_backend_api::{
-    gateway_mount, gateway_route_manifest, wrap_router_with_web_framework_from_env,
+    gateway_mount_with_push, gateway_route_manifest, wrap_router_with_web_framework_from_env,
     MessageIdGenerator, MessagingAdminStore,
 };
 use sdkwork_web_bootstrap::{
@@ -30,14 +34,12 @@ async fn allocate_admin_store(
 ) -> Result<Arc<dyn MessagingAdminStore + Send + Sync>, String> {
     // PostgreSQL-only by DATABASE_SPEC (authoritative-server persistence);
     // other engines are rejected at runtime instead of failing to compile.
-    let DatabasePool::Postgres(pool, context) = pool else {
+    let Some(pg_pool) = pool.as_postgres() else {
         return Err("messaging requires a PostgreSQL database pool".to_owned());
     };
-
-    let wrapped_pool = DatabasePool::Postgres(pool.clone(), context.clone());
     let generator: Arc<dyn MessageIdGenerator> =
         match sdkwork_database_id::SnowflakeNodeAllocator::allocate_process_generator(
-            &wrapped_pool,
+            &pool,
             &sdkwork_database_id::NodeAllocatorConfig::from_service_name("messaging"),
         )
         .await
@@ -56,10 +58,39 @@ async fn allocate_admin_store(
 
     Ok(Arc::new(
         sdkwork_routes_messaging_backend_api::PostgresMessagingAdminStore::with_id_generator(
-            pool.clone(),
+            pg_pool.clone(),
             generator,
         ),
     ))
+}
+
+/// Builds the cloud push service over the shared PostgreSQL pool and
+/// `sdkwork-open-libs` provider adapters.
+pub(crate) fn build_push_service(pool: &sqlx::PgPool) -> Result<Arc<PushService>, String> {
+    let store = Arc::new(PostgresPushStore::new(pool.clone()));
+    let codec = Arc::new(AesGcmPushSecretCodec::from_env());
+    let factory = Arc::new(
+        OpenLibsPushProviderFactory::new()
+            .map_err(|error| format!("build push provider factory failed: {error}"))?,
+    );
+    Ok(Arc::new(PushService::new(store, codec, factory)))
+}
+
+/// Spawns the durable cloud push dispatch worker owned by the API host
+/// process. Disable with `SDKWORK_MESSAGING_PUSH_WORKER_ENABLED=false`.
+pub(crate) fn spawn_push_worker(service: Arc<PushService>) {
+    let config = sdkwork_messaging_push_service::PushDispatchWorkerConfig::from_env();
+    if !config.enabled {
+        return;
+    }
+    let Ok(handle) = tokio::runtime::Handle::try_current() else {
+        eprintln!("messaging push dispatch worker skipped: no Tokio runtime available");
+        return;
+    };
+    let worker_id = sdkwork_messaging_push_service::push_worker_id();
+    handle.spawn(sdkwork_messaging_push_service::run_push_dispatch_worker(
+        service, worker_id, config,
+    ));
 }
 
 pub async fn assemble_business_routes() -> Result<ApiAssembly, String> {
@@ -70,15 +101,31 @@ pub async fn assemble_business_routes() -> Result<ApiAssembly, String> {
 
     let admin_store = allocate_admin_store(pool.clone()).await?;
 
-    let DatabasePool::Postgres(app_pool, _) = pool.clone() else {
+    let Some(app_pool) = pool.as_postgres().cloned() else {
         return Err("messaging requires a PostgreSQL database pool".to_owned());
     };
-    let app_router = sdkwork_routes_messaging_app_api::app_messaging_router_with_pool(app_pool);
-    let router =
-        wrap_router_with_web_framework_from_env(gateway_mount(admin_store).merge(app_router)).await;
+    let push_service = build_push_service(&app_pool)?;
+    spawn_push_worker(push_service.clone());
+    let app_router = sdkwork_routes_messaging_app_api::app_messaging_router_with_pool_and_push(
+        app_pool,
+        push_service.clone(),
+    );
+    let iam_router = wrap_router_with_web_framework_from_env(
+        gateway_mount_with_push(admin_store, push_service.clone()).merge(app_router),
+    )
+    .await;
+    let open_api_router =
+        sdkwork_routes_messaging_push_open_api::gateway_mount_business(push_service);
+    let router = iam_router.merge(open_api_router);
     let mut routes = gateway_route_manifest().routes().to_vec();
     routes.extend(
         sdkwork_routes_messaging_app_api::app_route_manifest()
+            .routes()
+            .iter()
+            .cloned(),
+    );
+    routes.extend(
+        sdkwork_routes_messaging_push_open_api::gateway_route_manifest()
             .routes()
             .iter()
             .cloned(),

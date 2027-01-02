@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { bootstrapOpenApiEnvelope } from "../../sdkwork-specs/tools/lib/migrate-openapi-legacy-envelope.mjs";
@@ -293,7 +293,10 @@ function requestBody(schemaRef) {
   };
 }
 
-function security() {
+function security(authMode = "dual-token") {
+  if (authMode === "api-key") {
+    return [{ ApiKey: [] }];
+  }
   return [{ AuthToken: [], AccessToken: [] }];
 }
 
@@ -308,6 +311,11 @@ function securitySchemes() {
       type: "apiKey",
       in: "header",
       name: "Access-Token",
+    },
+    ApiKey: {
+      type: "apiKey",
+      in: "header",
+      name: "X-API-Key",
     },
   };
 }
@@ -1069,7 +1077,7 @@ function collectSchemaRefs(value, refs = new Set()) {
 }
 
 function schemasForFamily(family) {
-  const allSchemas = schemas();
+  const allSchemas = { ...schemas(), ...pushSchemas() };
   const pending = ["ProblemDetail"];
 
   for (const routeItem of family.routes) {
@@ -1103,6 +1111,13 @@ function schemasForFamily(family) {
 function operation(family, routeItem) {
   const authMode = routeItem.auth ?? family.auth;
   const credentialEntryBootstrap = authMode === "credential-entry-bootstrap";
+  const operationPermission = routeItem.permission
+    ?? (family.auth === "api-key"
+      ? (routeItem.method === "GET" ? "push.read" : "push.send")
+      : family.apiAuthority === "sdkwork-messaging-backend-api"
+        && routeItem.path.startsWith("/backend/v3/api/messaging/push/")
+        ? (routeItem.method === "GET" ? "messaging.pushMessages.get" : "messaging.pushMessages.post")
+        : `${routeItem.resource}.${routeItem.method.toLowerCase()}`);
   const op = {
     tags: [family.tag],
     summary: routeItem.operationId,
@@ -1122,7 +1137,7 @@ function operation(family, routeItem) {
             200: jsonResponse(routeItem.responseSchema),
             ...problemResponses(),
           },
-    security: credentialEntryBootstrap ? [{ AccessToken: [] }] : security(),
+    security: credentialEntryBootstrap ? [{ AccessToken: [] }] : security(authMode),
     "x-sdkwork-auth-mode": authMode,
     ...(credentialEntryBootstrap ? { "x-sdkwork-forbid-credential-headers": true } : {}),
     "x-sdkwork-owner": OWNER,
@@ -1132,8 +1147,7 @@ function operation(family, routeItem) {
     ...(credentialEntryBootstrap
       ? {}
       : {
-          "x-sdkwork-permission":
-            routeItem.permission ?? `${routeItem.resource}.${routeItem.method.toLowerCase()}`,
+          "x-sdkwork-permission": operationPermission,
         }),
     "x-sdkwork-tenant-scope": "tenant",
     "x-sdkwork-data-scope": "organization",
@@ -1180,7 +1194,7 @@ function buildOpenApi(family) {
         "x-sdk-nested-resource-surface": true,
       },
     ],
-    security: security(),
+    security: security(family.auth),
     paths,
     components: {
       securitySchemes: securitySchemes(),
@@ -1239,8 +1253,32 @@ function routeManifest(family) {
   };
 }
 
-function assembly(family) {
+async function composedPackageVersion(family) {
+  try {
+    const packageJson = JSON.parse(
+      await readFile(path.join(ROOT, "sdks", family, `${family}-typescript`, "package.json"), "utf8"),
+    );
+    return packageJson.version ?? VERSION;
+  } catch {
+    return VERSION;
+  }
+}
+
+async function assembly(family) {
+  const packageName = family.packageName;
+  const version = await composedPackageVersion(family);
   return {
+    schemaVersion: 1,
+    sdkFamily: family.family,
+    sdkName: family.family,
+    packageName,
+    transportPackageName: `${family.family}-generated-typescript`,
+    typescript: {
+      composedRoot: `${family.family}-typescript`,
+      composedEntry: `${family.family}-typescript/src/index.ts`,
+      transportRoot: `${family.family}-typescript/generated/server-openapi`,
+      transportEntry: `${family.family}-typescript/generated/server-openapi/src/index.ts`,
+    },
     workspace: family.family,
     title: family.title,
     apiVersion: VERSION,
@@ -1264,12 +1302,12 @@ function assembly(family) {
       {
         language: "typescript",
         workspace: `${family.family}-typescript`,
-        generationState: "ready",
+        generationState: "materialized",
         releaseState: "not_published",
-        packagePath: `${family.family}-typescript/generated/server-openapi`,
-        manifestPath: `${family.family}-typescript/generated/server-openapi/package.json`,
-        name: family.packageName,
-        version: VERSION,
+        packagePath: `${family.family}-typescript`,
+        manifestPath: `${family.family}-typescript/package.json`,
+        name: packageName,
+        version,
         generatedPath: `${family.family}-typescript/generated/server-openapi`,
       },
     ],
@@ -1376,7 +1414,767 @@ foreach ($LanguageValue in $Languages) {
 `;
 }
 
+function pushSchemas() {
+  const id = { type: "string", minLength: 1, maxLength: 128 };
+  const requestId = { type: "string", format: "uuid" };
+  const int64 = {
+    type: "string",
+    format: "int64",
+    pattern: "^[0-9]+$",
+    "x-sdkwork-int64-string": true,
+    "x-sdkwork-rust-type": "i64",
+  };
+  const dateTime = { type: "string", format: "date-time" };
+  const jsonObject = { type: "object", additionalProperties: true };
+  const stringMap = { type: "object", additionalProperties: { type: "string" } };
+  const pushPageInfo = object(["mode", "page", "pageSize", "totalItems", "totalPages", "hasMore"], {
+    mode: { type: "string", enum: ["offset"] },
+    page: { type: "integer", minimum: 1 },
+    pageSize: { type: "integer", minimum: 1, maximum: 200 },
+    totalItems: int64,
+    totalPages: { type: "integer", minimum: 0 },
+    nextCursor: { anyOf: [{ type: "string" }, { type: "null" }] },
+    hasMore: { type: "boolean" },
+  });
+  const pushEnvelope = (name, itemRef) => ({
+    type: "object",
+    additionalProperties: false,
+    required: ["items", "pageInfo", "requestId"],
+    properties: {
+      items: { type: "array", items: { $ref: `#/components/schemas/${itemRef}` } },
+      pageInfo: { $ref: "#/components/schemas/MessagingPushPageInfo" },
+      requestId,
+    },
+    "x-sdkwork-schema-name": name,
+  });
+  const pushItemResponse = (name, itemRef) =>
+    object(["item", "requestId"], {
+      item: { $ref: `#/components/schemas/${itemRef}` },
+      requestId,
+    });
+  const credentialField = object(["key", "required", "secret", "description"], {
+    key: { type: "string", minLength: 1, maxLength: 64 },
+    required: { type: "boolean" },
+    secret: { type: "boolean" },
+    description: { type: "string", maxLength: 256 },
+  });
+  const providerCatalogItem = object(
+    [
+      "code",
+      "displayName",
+      "protocolFamily",
+      "apiOrigin",
+      "platforms",
+      "deviceTypes",
+      "supportsBatch",
+      "supportsTopics",
+      "supportsScheduled",
+      "supportsReceipts",
+      "credentialFields",
+    ],
+    {
+      code: { type: "string", minLength: 1, maxLength: 32 },
+      displayName: { type: "string", minLength: 1, maxLength: 128 },
+      protocolFamily: { type: "string", minLength: 1, maxLength: 64 },
+      apiOrigin: { type: "string", format: "uri" },
+      platforms: { type: "array", items: { type: "string", minLength: 1 } },
+      deviceTypes: { type: "array", items: { type: "string", minLength: 1 } },
+      supportsBatch: { type: "boolean" },
+      supportsTopics: { type: "boolean" },
+      supportsScheduled: { type: "boolean" },
+      supportsReceipts: { type: "boolean" },
+      credentialFields: { type: "array", items: { $ref: "#/components/schemas/MessagingPushCredentialField" } },
+    },
+  );
+  const application = object(
+    ["applicationId", "appKey", "name", "description", "enabled", "createdAt", "updatedAt", "version"],
+    {
+      applicationId: id,
+      appKey: { type: "string", minLength: 1, maxLength: 64 },
+      name: { type: "string", minLength: 1, maxLength: 128 },
+      description: { type: "string", maxLength: 512 },
+      enabled: { type: "boolean" },
+      createdAt: dateTime,
+      updatedAt: dateTime,
+      version: int64,
+    },
+  );
+  const environment = object(
+    [
+      "environment",
+      "enabled",
+      "monthlyMessageQuota",
+      "rateLimitPerMinute",
+      "messageRetentionDays",
+      "createdAt",
+      "updatedAt",
+      "version",
+    ],
+    {
+      environment: { type: "string", enum: ["development", "test", "production"] },
+      enabled: { type: "boolean" },
+      monthlyMessageQuota: int64,
+      rateLimitPerMinute: int64,
+      messageRetentionDays: int64,
+      createdAt: dateTime,
+      updatedAt: dateTime,
+      version: int64,
+    },
+  );
+  const credential = object(
+    ["credentialId", "name", "kind", "keyPrefix", "scopes", "status", "createdAt"],
+    {
+      credentialId: id,
+      name: { type: "string", minLength: 1, maxLength: 128 },
+      kind: { type: "string", enum: ["server"] },
+      keyPrefix: { type: "string", minLength: 1, maxLength: 64 },
+      scopes: { type: "array", maxItems: 16, items: { type: "string", minLength: 1, maxLength: 64 } },
+      status: { type: "string", enum: ["active", "revoked"] },
+      lastUsedAt: dateTime,
+      revokedAt: dateTime,
+      createdAt: dateTime,
+      plaintextKey: { type: "string", writeOnly: true, "x-sensitive": true, "x-one-time": true },
+    },
+  );
+  const providerAccount = object(
+    [
+      "providerAccountId",
+      "provider",
+      "name",
+      "config",
+      "hasSecret",
+      "enabled",
+      "isDefault",
+      "createdAt",
+      "updatedAt",
+      "version",
+    ],
+    {
+      providerAccountId: id,
+      provider: { type: "string", minLength: 2, maxLength: 32 },
+      name: { type: "string", minLength: 1, maxLength: 128 },
+      config: jsonObject,
+      hasSecret: { type: "boolean" },
+      enabled: { type: "boolean" },
+      isDefault: { type: "boolean" },
+      createdAt: dateTime,
+      updatedAt: dateTime,
+      version: int64,
+    },
+  );
+  const endpoint = object(
+    [
+      "endpointId",
+      "externalUserId",
+      "deviceKey",
+      "platform",
+      "deviceType",
+      "provider",
+      "enabled",
+      "optIn",
+      "status",
+      "topics",
+      "createdAt",
+      "updatedAt",
+    ],
+    {
+      endpointId: id,
+      externalUserId: { type: "string", minLength: 1, maxLength: 128 },
+      deviceKey: { type: "string", minLength: 1, maxLength: 192 },
+      platform: { type: "string", minLength: 1, maxLength: 32 },
+      deviceType: { type: "string", minLength: 1, maxLength: 32 },
+      provider: { type: "string", minLength: 2, maxLength: 32 },
+      packageName: { type: "string", maxLength: 256 },
+      locale: { type: "string", maxLength: 32 },
+      timezone: { type: "string", maxLength: 64 },
+      appVersion: { type: "string", maxLength: 64 },
+      osVersion: { type: "string", maxLength: 96 },
+      enabled: { type: "boolean" },
+      optIn: { type: "boolean" },
+      status: { type: "string", enum: ["active", "invalidated", "unregistered"] },
+      topics: { type: "array", maxItems: 20, items: { type: "string", maxLength: 64 } },
+      lastSeenAt: dateTime,
+      invalidatedAt: dateTime,
+      createdAt: dateTime,
+      updatedAt: dateTime,
+    },
+  );
+  const template = object(
+    [
+      "templateId",
+      "templateCode",
+      "name",
+      "defaultOptions",
+      "status",
+      "createdAt",
+      "updatedAt",
+      "version",
+    ],
+    {
+      templateId: id,
+      templateCode: { type: "string", minLength: 1, maxLength: 64 },
+      name: { type: "string", minLength: 1, maxLength: 128 },
+      titleTemplate: { type: "string", maxLength: 256 },
+      bodyTemplate: { type: "string", maxLength: 4096 },
+      defaultOptions: jsonObject,
+      status: { type: "string", enum: ["draft", "active", "disabled"] },
+      createdAt: dateTime,
+      updatedAt: dateTime,
+      version: int64,
+    },
+  );
+  const pushOptions = object([], {
+    badge: { type: "integer", minimum: 0 },
+    sound: { type: "string", maxLength: 128 },
+    imageUrl: { type: "string", maxLength: 1024 },
+    clickAction: { type: "string", maxLength: 1024 },
+    category: { type: "string", maxLength: 64 },
+    threadId: { type: "string", maxLength: 128 },
+    ttlSeconds: { type: "integer", minimum: 0, maximum: 2592000 },
+    collapseKey: { type: "string", maxLength: 64 },
+    scheduledAt: dateTime,
+    priority: { type: "string", enum: ["low", "normal", "high", "urgent"] },
+    silent: { type: "boolean" },
+  });
+  const target = object(["type"], {
+    type: { type: "string", enum: ["all", "user", "users", "topic", "device", "devices"] },
+    value: { type: "string", minLength: 1, maxLength: 128 },
+    values: { type: "array", minItems: 1, maxItems: 1000, items: { type: "string", minLength: 1, maxLength: 128 } },
+  });
+  const message = object(
+    [
+      "messageId",
+      "messageKey",
+      "data",
+      "options",
+      "target",
+      "status",
+      "totalCount",
+      "sentCount",
+      "deliveredCount",
+      "failedCount",
+      "openedCount",
+      "createdBy",
+      "createdAt",
+      "updatedAt",
+      "version",
+      "idempotencyKey",
+    ],
+    {
+      messageId: id,
+      messageKey: { type: "string", minLength: 1, maxLength: 64 },
+      title: { type: "string", maxLength: 256 },
+      body: { type: "string", maxLength: 4096 },
+      data: stringMap,
+      options: jsonObject,
+      target,
+      templateCode: { type: "string", maxLength: 64 },
+      status: {
+        type: "string",
+        enum: ["accepted", "scheduled", "queued", "sending", "sent", "partial", "failed", "cancelled", "expired"],
+      },
+      totalCount: int64,
+      sentCount: int64,
+      deliveredCount: int64,
+      failedCount: int64,
+      openedCount: int64,
+      failureCode: { type: "string", maxLength: 128 },
+      failureMessage: { type: "string", maxLength: 512 },
+      scheduledAt: dateTime,
+      startedAt: dateTime,
+      completedAt: dateTime,
+      createdBy: { type: "string", maxLength: 64 },
+      createdAt: dateTime,
+      updatedAt: dateTime,
+      version: int64,
+      idempotencyKey: { type: "string", maxLength: 256 },
+    },
+  );
+  const delivery = object(
+    [
+      "deliveryId",
+      "messageId",
+      "endpointId",
+      "externalUserId",
+      "provider",
+      "status",
+      "attemptCount",
+      "queuedAt",
+      "createdAt",
+      "updatedAt",
+    ],
+    {
+      deliveryId: id,
+      messageId: id,
+      endpointId: id,
+      externalUserId: { type: "string", maxLength: 128 },
+      provider: { type: "string", minLength: 2, maxLength: 32 },
+      providerMessageId: { type: "string", maxLength: 256 },
+      status: {
+        type: "string",
+        enum: ["accepted", "queued", "sending", "sent", "delivered", "failed", "opened", "clicked", "cancelled", "expired"],
+      },
+      attemptCount: int64,
+      errorCode: { type: "string", maxLength: 128 },
+      errorMessage: { type: "string", maxLength: 512 },
+      queuedAt: dateTime,
+      sentAt: dateTime,
+      deliveredAt: dateTime,
+      openedAt: dateTime,
+      failedAt: dateTime,
+      createdAt: dateTime,
+      updatedAt: dateTime,
+    },
+  );
+  const usage = object(["period", "accepted", "sent", "delivered", "failed", "opened"], {
+    period: { type: "string", pattern: "^[0-9]{4}-[0-9]{2}$" },
+    accepted: int64,
+    sent: int64,
+    delivered: int64,
+    failed: int64,
+    opened: int64,
+  });
+  const usageExportDaily = object(
+    ["date", "messages", "deliveries", "delivered", "failed"],
+    {
+      date: { type: "string", pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+      messages: int64,
+      deliveries: int64,
+      delivered: int64,
+      failed: int64,
+    },
+  );
+  const usageExport = object(
+    ["period", "generatedAt", "accepted", "sent", "delivered", "failed", "opened", "daily"],
+    {
+      period: { type: "string", pattern: "^[0-9]{4}-[0-9]{2}$" },
+      generatedAt: dateTime,
+      accepted: int64,
+      sent: int64,
+      delivered: int64,
+      failed: int64,
+      opened: int64,
+      daily: { type: "array", maxItems: 31, items: { $ref: "#/components/schemas/MessagingPushUsageExportDaily" } },
+    },
+  );
+  const dashboardBreakdown = object(["key", "total", "sent", "delivered", "failed"], {
+    key: { type: "string" },
+    total: int64,
+    sent: int64,
+    delivered: int64,
+    failed: int64,
+  });
+  const dashboardStatus = object(["status", "count"], {
+    status: { type: "string" },
+    count: int64,
+  });
+  const dashboard = object(
+    [
+      "rangeDays",
+      "from",
+      "to",
+      "totalMessages",
+      "sentMessages",
+      "partialMessages",
+      "failedMessages",
+      "totalDeliveries",
+      "deliveredDeliveries",
+      "failedDeliveries",
+      "successRate",
+      "byProvider",
+      "byPlatform",
+      "byStatus",
+      "recentFailures",
+    ],
+    {
+      rangeDays: { type: "integer", minimum: 1, maximum: 365 },
+      from: dateTime,
+      to: dateTime,
+      totalMessages: int64,
+      sentMessages: int64,
+      partialMessages: int64,
+      failedMessages: int64,
+      totalDeliveries: int64,
+      deliveredDeliveries: int64,
+      failedDeliveries: int64,
+      successRate: { type: "number", minimum: 0, maximum: 1 },
+      byProvider: { type: "array", items: { $ref: "#/components/schemas/MessagingPushDashboardBreakdown" } },
+      byPlatform: { type: "array", items: { $ref: "#/components/schemas/MessagingPushDashboardBreakdown" } },
+      byStatus: { type: "array", items: { $ref: "#/components/schemas/MessagingPushDashboardStatus" } },
+      recentFailures: { type: "array", items: { $ref: "#/components/schemas/MessagingPushDelivery" } },
+    },
+  );
+  const appDeviceRegister = object(
+    [
+      "applicationId",
+      "environment",
+      "deviceKey",
+      "platform",
+      "deviceType",
+      "provider",
+      "token",
+    ],
+    {
+      applicationId: id,
+      environment: { type: "string", enum: ["development", "test", "production"] },
+      deviceKey: { type: "string", minLength: 1, maxLength: 192 },
+      platform: { type: "string", minLength: 1, maxLength: 32 },
+      deviceType: { type: "string", minLength: 1, maxLength: 32 },
+      provider: { type: "string", minLength: 2, maxLength: 32 },
+      token: { type: "string", minLength: 1, maxLength: 8192, writeOnly: true, "x-sensitive": true },
+      packageName: { type: "string", maxLength: 256 },
+      locale: { type: "string", maxLength: 32 },
+      timezone: { type: "string", maxLength: 64 },
+      appVersion: { type: "string", maxLength: 64 },
+      osVersion: { type: "string", maxLength: 96 },
+      enabled: { type: "boolean" },
+      optIn: { type: "boolean" },
+      topics: { type: "array", maxItems: 20, items: { type: "string", maxLength: 64 } },
+      metadata: jsonObject,
+    },
+  );
+  return {
+    MessagingPushPageInfo: pushPageInfo,
+    MessagingPushCredentialField: credentialField,
+    MessagingPushProviderCatalogItem: providerCatalogItem,
+    MessagingPushProviderCatalogListResponse: pushEnvelope(
+      "MessagingPushProviderCatalogListResponse",
+      "MessagingPushProviderCatalogItem",
+    ),
+    MessagingPushApplication: application,
+    MessagingPushApplicationCreateRequest: object(["name"], {
+      name: { type: "string", minLength: 1, maxLength: 128 },
+      description: { type: "string", maxLength: 512 },
+    }),
+    MessagingPushApplicationUpdateRequest: object([], {
+      name: { type: "string", minLength: 1, maxLength: 128 },
+      description: { type: "string", maxLength: 512 },
+      enabled: { type: "boolean" },
+      expectedVersion: int64,
+    }),
+    MessagingPushApplicationResponse: pushItemResponse("MessagingPushApplicationResponse", "MessagingPushApplication"),
+    MessagingPushApplicationListResponse: pushEnvelope(
+      "MessagingPushApplicationListResponse",
+      "MessagingPushApplication",
+    ),
+    MessagingPushEnvironment: environment,
+    MessagingPushEnvironmentUpdateRequest: object([], {
+      enabled: { type: "boolean" },
+      monthlyMessageQuota: { ...int64, description: "Monthly accepted-message quota; 0 means unlimited." },
+      rateLimitPerMinute: { ...int64, description: "Per-minute send rate limit; 0 means unlimited." },
+      messageRetentionDays: { ...int64, description: "Terminal message history retention in days; 0 means unlimited." },
+      expectedVersion: int64,
+    }),
+    MessagingPushEnvironmentResponse: pushItemResponse("MessagingPushEnvironmentResponse", "MessagingPushEnvironment"),
+    MessagingPushEnvironmentListResponse: pushEnvelope(
+      "MessagingPushEnvironmentListResponse",
+      "MessagingPushEnvironment",
+    ),
+    MessagingPushCredential: credential,
+    MessagingPushCredentialCreateRequest: object(["name"], {
+      name: { type: "string", minLength: 1, maxLength: 128 },
+      scopes: { type: "array", maxItems: 16, items: { type: "string", maxLength: 64 } },
+    }),
+    MessagingPushCredentialResponse: pushItemResponse("MessagingPushCredentialResponse", "MessagingPushCredential"),
+    MessagingPushCredentialListResponse: pushEnvelope(
+      "MessagingPushCredentialListResponse",
+      "MessagingPushCredential",
+    ),
+    MessagingPushProviderAccount: providerAccount,
+    MessagingPushProviderAccountCreateRequest: object(["provider", "name", "secret"], {
+      provider: { type: "string", minLength: 2, maxLength: 32 },
+      name: { type: "string", minLength: 1, maxLength: 128 },
+      config: jsonObject,
+      secret: { type: "object", additionalProperties: true, writeOnly: true, "x-sensitive": true },
+      enabled: { type: "boolean" },
+      isDefault: { type: "boolean" },
+    }),
+    MessagingPushProviderAccountUpdateRequest: object(["name", "enabled", "isDefault", "expectedVersion"], {
+      name: { type: "string", minLength: 1, maxLength: 128 },
+      config: jsonObject,
+      secret: { type: "object", additionalProperties: true, writeOnly: true, "x-sensitive": true },
+      enabled: { type: "boolean" },
+      isDefault: { type: "boolean" },
+      expectedVersion: int64,
+    }),
+    MessagingPushProviderAccountResponse: pushItemResponse(
+      "MessagingPushProviderAccountResponse",
+      "MessagingPushProviderAccount",
+    ),
+    MessagingPushProviderAccountListResponse: pushEnvelope(
+      "MessagingPushProviderAccountListResponse",
+      "MessagingPushProviderAccount",
+    ),
+    MessagingPushEndpoint: endpoint,
+    MessagingPushEndpointRegisterRequest: object(
+      ["externalUserId", "deviceKey", "platform", "deviceType", "provider", "token"],
+      {
+        endpointId: id,
+        externalUserId: { type: "string", minLength: 1, maxLength: 128 },
+        deviceKey: { type: "string", minLength: 1, maxLength: 192 },
+        platform: { type: "string", minLength: 1, maxLength: 32 },
+        deviceType: { type: "string", minLength: 1, maxLength: 32 },
+        provider: { type: "string", minLength: 2, maxLength: 32 },
+        token: { type: "string", minLength: 1, maxLength: 8192, writeOnly: true, "x-sensitive": true },
+        packageName: { type: "string", maxLength: 256 },
+        locale: { type: "string", maxLength: 32 },
+        timezone: { type: "string", maxLength: 64 },
+        appVersion: { type: "string", maxLength: 64 },
+        osVersion: { type: "string", maxLength: 96 },
+        enabled: { type: "boolean" },
+        optIn: { type: "boolean" },
+        topics: { type: "array", maxItems: 20, items: { type: "string", maxLength: 64 } },
+        metadata: jsonObject,
+      },
+    ),
+    MessagingPushEndpointUpdateRequest: object([], {
+      token: { type: "string", minLength: 1, maxLength: 8192, writeOnly: true, "x-sensitive": true },
+      enabled: { type: "boolean" },
+      optIn: { type: "boolean" },
+      topics: { type: "array", maxItems: 20, items: { type: "string", maxLength: 64 } },
+      locale: { type: "string", maxLength: 32 },
+      timezone: { type: "string", maxLength: 64 },
+      appVersion: { type: "string", maxLength: 64 },
+      osVersion: { type: "string", maxLength: 96 },
+    }),
+    MessagingPushEndpointResponse: pushItemResponse("MessagingPushEndpointResponse", "MessagingPushEndpoint"),
+    MessagingPushEndpointListResponse: pushEnvelope("MessagingPushEndpointListResponse", "MessagingPushEndpoint"),
+    MessagingPushAppDeviceRegisterRequest: appDeviceRegister,
+    MessagingPushAppDeviceUpdateRequest: object(["applicationId", "environment"], {
+      applicationId: id,
+      environment: { type: "string", enum: ["development", "test", "production"] },
+      token: { type: "string", minLength: 1, maxLength: 8192, writeOnly: true, "x-sensitive": true },
+      enabled: { type: "boolean" },
+      optIn: { type: "boolean" },
+      topics: { type: "array", maxItems: 20, items: { type: "string", maxLength: 64 } },
+      locale: { type: "string", maxLength: 32 },
+      timezone: { type: "string", maxLength: 64 },
+      appVersion: { type: "string", maxLength: 64 },
+      osVersion: { type: "string", maxLength: 96 },
+    }),
+    MessagingPushReceiptRequest: object(["applicationId", "environment", "messageId", "eventType"], {
+      applicationId: id,
+      environment: { type: "string", enum: ["development", "test", "production"] },
+      deliveryId: id,
+      messageId: id,
+      endpointId: id,
+      eventType: { type: "string", enum: ["delivered", "opened", "clicked"] },
+    }),
+    MessagingPushReceiptResult: object(["accepted", "resourceId", "status"], {
+      accepted: { type: "boolean" },
+      resourceId: id,
+      status: { type: "string", enum: ["recorded"] },
+    }),
+    MessagingPushReceiptResponse: pushItemResponse("MessagingPushReceiptResponse", "MessagingPushReceiptResult"),
+    MessagingPushTemplate: template,
+    MessagingPushTemplateCreateRequest: object(["templateCode", "name"], {
+      templateCode: { type: "string", minLength: 1, maxLength: 64 },
+      name: { type: "string", minLength: 1, maxLength: 128 },
+      titleTemplate: { type: "string", maxLength: 256 },
+      bodyTemplate: { type: "string", maxLength: 4096 },
+      defaultOptions: jsonObject,
+      status: { type: "string", enum: ["draft", "active", "disabled"] },
+    }),
+    MessagingPushTemplateUpdateRequest: object(["name", "status", "expectedVersion"], {
+      name: { type: "string", minLength: 1, maxLength: 128 },
+      titleTemplate: { type: "string", maxLength: 256 },
+      bodyTemplate: { type: "string", maxLength: 4096 },
+      defaultOptions: jsonObject,
+      status: { type: "string", enum: ["draft", "active", "disabled"] },
+      expectedVersion: int64,
+    }),
+    MessagingPushTemplateResponse: pushItemResponse("MessagingPushTemplateResponse", "MessagingPushTemplate"),
+    MessagingPushTemplateListResponse: pushEnvelope("MessagingPushTemplateListResponse", "MessagingPushTemplate"),
+    MessagingPushOptions: pushOptions,
+    MessagingPushTarget: target,
+    MessagingPushMessage: message,
+    MessagingPushMessageSendRequest: object(["target"], {
+      templateCode: { type: "string", maxLength: 64 },
+      variables: stringMap,
+      title: { type: "string", maxLength: 256 },
+      body: { type: "string", maxLength: 4096 },
+      data: stringMap,
+      target: { $ref: "#/components/schemas/MessagingPushTarget" },
+      options: { $ref: "#/components/schemas/MessagingPushOptions" },
+    }),
+    MessagingPushMessageResponse: pushItemResponse("MessagingPushMessageResponse", "MessagingPushMessage"),
+    MessagingPushMessageListResponse: pushEnvelope("MessagingPushMessageListResponse", "MessagingPushMessage"),
+    MessagingPushDelivery: delivery,
+    MessagingPushDeliveryListResponse: pushEnvelope("MessagingPushDeliveryListResponse", "MessagingPushDelivery"),
+    MessagingPushDashboardBreakdown: dashboardBreakdown,
+    MessagingPushDashboardStatus: dashboardStatus,
+    MessagingPushDashboard: dashboard,
+    MessagingPushDashboardResponse: pushItemResponse("MessagingPushDashboardResponse", "MessagingPushDashboard"),
+    MessagingPushUsage: usage,
+    MessagingPushUsageResponse: pushItemResponse("MessagingPushUsageResponse", "MessagingPushUsage"),
+    MessagingPushUsageExportDaily: usageExportDaily,
+    MessagingPushUsageExport: usageExport,
+    MessagingPushUsageExportResponse: pushItemResponse("MessagingPushUsageExportResponse", "MessagingPushUsageExport"),
+  };
+}
+
+function configurePushFamilies() {
+  const app = FAMILIES.find((family) => family.family === "sdkwork-messaging-app-sdk");
+  const backend = FAMILIES.find((family) => family.family === "sdkwork-messaging-backend-sdk");
+  const optionalQuery = (name, schema) => queryParameter(name, schema);
+  const optionalPage = (query) => [
+    ...query,
+    ...pageParameters(),
+  ];
+  app.routes.push(
+    route(
+      "GET",
+      "/app/v3/api/messaging/push/devices",
+      "pushDevices.my.list",
+      "pushDevices",
+      "messaging.push.devices.list",
+      null,
+      "MessagingPushEndpointListResponse",
+      false,
+      [
+        queryParameter("application_id", { type: "string", minLength: 1, maxLength: 64 }),
+        queryParameter("environment", { type: "string", enum: ["development", "test", "production"] }),
+        ...pageParameters(),
+      ],
+    ),
+    route(
+      "POST",
+      "/app/v3/api/messaging/push/devices",
+      "pushDevices.my.register",
+      "pushDevices",
+      "messaging.push.devices.register",
+      "MessagingPushAppDeviceRegisterRequest",
+      "MessagingPushEndpointResponse",
+      false,
+    ),
+    route(
+      "PATCH",
+      "/app/v3/api/messaging/push/devices/{deviceId}",
+      "pushDevices.my.update",
+      "pushDevices",
+      "messaging.push.devices.update",
+      "MessagingPushAppDeviceUpdateRequest",
+      "MessagingPushEndpointResponse",
+      false,
+      [pathParameter("deviceId")],
+    ),
+    route(
+      "DELETE",
+      "/app/v3/api/messaging/push/devices/{deviceId}",
+      "pushDevices.my.unregister",
+      "pushDevices",
+      "messaging.push.devices.unregister",
+      null,
+      null,
+      false,
+      [
+        pathParameter("deviceId"),
+        {
+          name: "application_id",
+          in: "query",
+          required: true,
+          schema: { type: "string", minLength: 1, maxLength: 64 },
+        },
+        {
+          name: "environment",
+          in: "query",
+          required: true,
+          schema: { type: "string", enum: ["development", "test", "production"] },
+        },
+      ],
+    ),
+    route(
+      "POST",
+      "/app/v3/api/messaging/push/receipts",
+      "pushReceipts.create",
+      "pushReceipts",
+      "messaging.push.receipts.create",
+      "MessagingPushReceiptRequest",
+      "MessagingPushReceiptResponse",
+      false,
+    ),
+  );
+
+  const providerPath = "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/providers";
+  const credentialPath = "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/credentials";
+  const messagePath = "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/messages";
+  const templatePath = "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/templates";
+  const devicePath = "/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/devices";
+  const appPath = "/backend/v3/api/messaging/push/applications";
+  const envPath = "/backend/v3/api/messaging/push/applications/{applicationId}/environments";
+  const scopeParams = [pathParameter("applicationId"), pathParameter("environment")];
+  backend.routes.push(
+    route("GET", "/backend/v3/api/messaging/push/providers", "pushCloud.providers.list", "pushCloudProviders", "messaging.push.providers.list", null, "MessagingPushProviderCatalogListResponse", false, [], null, false),
+    route("GET", appPath, "pushCloud.applications.list", "pushCloudApplications", "messaging.push.applications.list", null, "MessagingPushApplicationListResponse", false, [optionalQuery("q", { type: "string", maxLength: 128 })]),
+    route("POST", appPath, "pushCloud.applications.create", "pushCloudApplications", "messaging.push.applications.create", "MessagingPushApplicationCreateRequest", "MessagingPushApplicationResponse", false),
+    route("GET", `${appPath}/{applicationId}`, "pushCloud.applications.retrieve", "pushCloudApplications", "messaging.push.applications.retrieve", null, "MessagingPushApplicationResponse", false, [pathParameter("applicationId")], null, false),
+    route("PATCH", `${appPath}/{applicationId}`, "pushCloud.applications.update", "pushCloudApplications", "messaging.push.applications.update", "MessagingPushApplicationUpdateRequest", "MessagingPushApplicationResponse", false, [pathParameter("applicationId")]),
+    route("GET", envPath, "pushCloud.environments.list", "pushCloudEnvironments", "messaging.push.environments.list", null, "MessagingPushEnvironmentListResponse", false, [pathParameter("applicationId")], null, false),
+    route("PATCH", `${envPath}/{environment}`, "pushCloud.environments.update", "pushCloudEnvironments", "messaging.push.environments.update", "MessagingPushEnvironmentUpdateRequest", "MessagingPushEnvironmentResponse", false, [pathParameter("applicationId"), pathParameter("environment")]),
+    route("GET", credentialPath, "pushCloud.credentials.list", "pushCloudCredentials", "messaging.push.credentials.list", null, "MessagingPushCredentialListResponse", false, scopeParams, null, false),
+    route("POST", credentialPath, "pushCloud.credentials.create", "pushCloudCredentials", "messaging.push.credentials.create", "MessagingPushCredentialCreateRequest", "MessagingPushCredentialResponse", false, scopeParams),
+    route("POST", `${credentialPath}/{credentialId}/revoke`, "pushCloud.credentials.revoke", "pushCloudCredentials", "messaging.push.credentials.revoke", null, "MessagingPushCredentialResponse", false, [...scopeParams, pathParameter("credentialId")]),
+    route("POST", `${credentialPath}/{credentialId}/rotate`, "pushCloud.credentials.rotate", "pushCloudCredentials", "messaging.push.credentials.rotate", null, "MessagingPushCredentialResponse", false, [...scopeParams, pathParameter("credentialId")]),
+    route("GET", providerPath, "pushCloud.providers.accounts.list", "pushCloudProviderAccounts", "messaging.push.providers.accounts.list", null, "MessagingPushProviderAccountListResponse", false, [...scopeParams, optionalQuery("provider", { type: "string", maxLength: 32 })], null, false),
+    route("POST", providerPath, "pushCloud.providers.accounts.create", "pushCloudProviderAccounts", "messaging.push.providers.accounts.create", "MessagingPushProviderAccountCreateRequest", "MessagingPushProviderAccountResponse", false, scopeParams),
+    route("PUT", `${providerPath}/{providerAccountId}`, "pushCloud.providers.accounts.update", "pushCloudProviderAccounts", "messaging.push.providers.accounts.update", "MessagingPushProviderAccountUpdateRequest", "MessagingPushProviderAccountResponse", false, [...scopeParams, pathParameter("providerAccountId")]),
+    route("DELETE", `${providerPath}/{providerAccountId}`, "pushCloud.providers.accounts.delete", "pushCloudProviderAccounts", "messaging.push.providers.accounts.delete", null, null, false, [...scopeParams, pathParameter("providerAccountId")]),
+    route("GET", messagePath, "pushCloud.messages.list", "pushCloudMessages", "messaging.push.messages.list", null, "MessagingPushMessageListResponse", false, [...scopeParams, optionalQuery("status", { type: "string" }), optionalQuery("target_type", { type: "string" })]),
+    route("POST", messagePath, "pushCloud.messages.send", "pushCloudMessages", "messaging.push.messages.send", "MessagingPushMessageSendRequest", "MessagingPushMessageResponse", true, scopeParams),
+    route("GET", `${messagePath}/{messageId}`, "pushCloud.messages.retrieve", "pushCloudMessages", "messaging.push.messages.retrieve", null, "MessagingPushMessageResponse", false, [...scopeParams, pathParameter("messageId")], null, false),
+    route("POST", `${messagePath}/{messageId}/cancel`, "pushCloud.messages.cancel", "pushCloudMessages", "messaging.push.messages.cancel", null, "MessagingPushMessageResponse", false, [...scopeParams, pathParameter("messageId")]),
+    route("GET", `${messagePath}/{messageId}/deliveries`, "pushCloud.messages.deliveries.list", "pushCloudDeliveries", "messaging.push.messages.deliveries.list", null, "MessagingPushDeliveryListResponse", false, [...scopeParams, pathParameter("messageId")]),
+    route("GET", templatePath, "pushCloud.templates.list", "pushCloudTemplates", "messaging.push.templates.list", null, "MessagingPushTemplateListResponse", false, [...scopeParams, optionalQuery("q", { type: "string", maxLength: 128 })]),
+    route("POST", templatePath, "pushCloud.templates.create", "pushCloudTemplates", "messaging.push.templates.create", "MessagingPushTemplateCreateRequest", "MessagingPushTemplateResponse", false, scopeParams),
+    route("PUT", `${templatePath}/{templateId}`, "pushCloud.templates.update", "pushCloudTemplates", "messaging.push.templates.update", "MessagingPushTemplateUpdateRequest", "MessagingPushTemplateResponse", false, [...scopeParams, pathParameter("templateId")]),
+    route("DELETE", `${templatePath}/{templateId}`, "pushCloud.templates.delete", "pushCloudTemplates", "messaging.push.templates.delete", null, null, false, [...scopeParams, pathParameter("templateId")]),
+    route("GET", devicePath, "pushCloud.devices.list", "pushCloudDevices", "messaging.push.devices.list", null, "MessagingPushEndpointListResponse", false, [...scopeParams, optionalQuery("external_user_id", { type: "string" }), optionalQuery("platform", { type: "string" }), optionalQuery("provider", { type: "string" }), optionalQuery("status", { type: "string" })]),
+    route("DELETE", `${devicePath}/{deviceId}`, "pushCloud.devices.delete", "pushCloudDevices", "messaging.push.devices.delete", null, null, false, [...scopeParams, pathParameter("deviceId")]),
+    route("GET", `/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/stats`, "pushCloud.stats.retrieve", "pushCloudStats", "messaging.push.stats.retrieve", null, "MessagingPushDashboardResponse", false, [...scopeParams, optionalQuery("days", { type: "integer", minimum: 1, maximum: 365 })], null, false),
+    route("GET", `/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/usage`, "pushCloud.usage.retrieve", "pushCloudUsage", "messaging.push.usage.retrieve", null, "MessagingPushUsageResponse", false, [...scopeParams, optionalQuery("period", { type: "string", pattern: "^[0-9]{4}-[0-9]{2}$" })], null, false),
+    route("GET", `/backend/v3/api/messaging/push/applications/{applicationId}/environments/{environment}/usage/export`, "pushCloud.usage.export", "pushCloudUsage", "messaging.push.usage.retrieve", null, "MessagingPushUsageExportResponse", false, [...scopeParams, optionalQuery("period", { type: "string", pattern: "^[0-9]{4}-[0-9]{2}$" })], null, false),
+  );
+
+  const openPrefix = "/messaging/v3/api/push";
+  const openScopeParams = [
+    pathParameter("messageId"),
+  ];
+  FAMILIES.push({
+    family: "sdkwork-messaging-sdk",
+    title: "SDKWork Messaging Cloud Push Open API",
+    description: "Server-to-server cloud push API authenticated by application server keys (X-API-Key): devices, templates, messages, deliveries, and usage.",
+    apiAuthority: "sdkwork-messaging-open-api",
+    surface: "open-api",
+    sdkType: "custom",
+    prefix: "/messaging/v3/api",
+    domain: "messaging",
+    tag: "push",
+    packageName: "@sdkwork/messaging-sdk",
+    routeCrate: "sdkwork-routes-messaging-push-open-api",
+    auth: "api-key",
+    routes: [
+      route("GET", `${openPrefix}/messages`, "pushMessages.list", "pushMessages", "messaging.push.messages.list", null, "MessagingPushMessageListResponse", false, [optionalQuery("status", { type: "string" }), optionalQuery("target_type", { type: "string" })]),
+      route("POST", `${openPrefix}/messages`, "pushMessages.send", "pushMessages", "messaging.push.messages.send", "MessagingPushMessageSendRequest", "MessagingPushMessageResponse", true),
+      route("GET", `${openPrefix}/messages/{messageId}`, "pushMessages.retrieve", "pushMessages", "messaging.push.messages.retrieve", null, "MessagingPushMessageResponse", false, openScopeParams, null, false),
+      route("GET", `${openPrefix}/messages/{messageId}/deliveries`, "pushMessages.deliveries.list", "pushMessages", "messaging.push.messages.deliveries.list", null, "MessagingPushDeliveryListResponse", false, openScopeParams),
+      route("POST", `${openPrefix}/messages/{messageId}/cancel`, "pushMessages.cancel", "pushMessages", "messaging.push.messages.cancel", null, "MessagingPushMessageResponse", false, openScopeParams),
+      route("GET", `${openPrefix}/devices`, "pushDevices.list", "pushDevices", "messaging.push.devices.list", null, "MessagingPushEndpointListResponse", false, [optionalQuery("external_user_id", { type: "string" }), optionalQuery("platform", { type: "string" }), optionalQuery("provider", { type: "string" }), optionalQuery("status", { type: "string" })]),
+      route("POST", `${openPrefix}/devices`, "pushDevices.register", "pushDevices", "messaging.push.devices.register", "MessagingPushEndpointRegisterRequest", "MessagingPushEndpointResponse", false),
+      route("GET", `${openPrefix}/devices/{deviceId}`, "pushDevices.retrieve", "pushDevices", "messaging.push.devices.retrieve", null, "MessagingPushEndpointResponse", false, [pathParameter("deviceId")], null, false),
+      route("PATCH", `${openPrefix}/devices/{deviceId}`, "pushDevices.update", "pushDevices", "messaging.push.devices.update", "MessagingPushEndpointUpdateRequest", "MessagingPushEndpointResponse", false, [pathParameter("deviceId")]),
+      route("DELETE", `${openPrefix}/devices/{deviceId}`, "pushDevices.unregister", "pushDevices", "messaging.push.devices.unregister", null, null, false, [pathParameter("deviceId")]),
+      route("GET", `${openPrefix}/templates`, "pushTemplates.list", "pushTemplates", "messaging.push.templates.list", null, "MessagingPushTemplateListResponse", false, [optionalQuery("q", { type: "string", maxLength: 128 })]),
+      route("POST", `${openPrefix}/templates`, "pushTemplates.create", "pushTemplates", "messaging.push.templates.create", "MessagingPushTemplateCreateRequest", "MessagingPushTemplateResponse", false),
+      route("PUT", `${openPrefix}/templates/{templateId}`, "pushTemplates.update", "pushTemplates", "messaging.push.templates.update", "MessagingPushTemplateUpdateRequest", "MessagingPushTemplateResponse", false, [pathParameter("templateId")]),
+      route("DELETE", `${openPrefix}/templates/{templateId}`, "pushTemplates.delete", "pushTemplates", "messaging.push.templates.delete", null, null, false, [pathParameter("templateId")]),
+      route("GET", `${openPrefix}/usage`, "pushUsage.retrieve", "pushUsage", "messaging.push.usage.retrieve", null, "MessagingPushUsageResponse", false, [optionalQuery("period", { type: "string", pattern: "^[0-9]{4}-[0-9]{2}$" })], null, false),
+      route("GET", `${openPrefix}/usage/export`, "pushUsage.export", "pushUsage", "messaging.push.usage.retrieve", null, "MessagingPushUsageExportResponse", false, [optionalQuery("period", { type: "string", pattern: "^[0-9]{4}-[0-9]{2}$" })], null, false),
+    ],
+  });
+}
+
 async function main() {
+  configurePushFamilies();
   for (const family of FAMILIES) {
     const openApi = alignOpenApiOperationPatterns(bootstrapOpenApiEnvelope(buildOpenApi(family))).document;
     const alignedFamily = {
@@ -1398,7 +2196,7 @@ async function main() {
         "x-sdkwork-derived-from": `openapi/${family.apiAuthority}.openapi.yaml`,
       },
     );
-    await writeJson(path.join(ROOT, "sdks", family.family, "sdk-manifest.json"), assembly(family));
+    await writeJson(path.join(ROOT, "sdks", family.family, "sdk-manifest.json"), await assembly(family));
     await writeJson(path.join(ROOT, "sdks", family.family, "specs", "component.spec.json"), component(family));
     await writeText(path.join(ROOT, "sdks", family.family, "bin", "generate-sdk.ps1"), generateSdkScript(family));
     await writeText(path.join(ROOT, "sdks", family.family, "README.md"), `# ${family.family}\n\n${family.description}\n`);

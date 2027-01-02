@@ -27,10 +27,7 @@ client.setAuthToken('your-auth-token');
 client.setAccessToken('your-access-token');
 
 // Use the SDK
-const params = {
-  range: 1,
-};
-const result = await client.messaging.dashboard.retrieve(params);
+const result = await client.messaging.pushCloud.providers.list();
 ```
 
 ## Authentication
@@ -64,11 +61,8 @@ const client = new SdkworkBackendClient({
 ### messaging
 
 ```typescript
-// messaging.dashboard.retrieve
-const params = {
-  range: 1,
-};
-const result = await client.messaging.dashboard.retrieve(params);
+// pushCloud.providers.list
+const result = await client.messaging.pushCloud.providers.list();
 ```
 
 ## Error Handling
@@ -77,10 +71,7 @@ const result = await client.messaging.dashboard.retrieve(params);
 import { SdkworkBackendClient, NetworkError, TimeoutError, AuthenticationError } from '@sdkwork/messaging-backend-sdk';
 
 try {
-  const params = {
-    range: 1,
-  };
-  const result = await client.messaging.dashboard.retrieve(params);
+  const result = await client.messaging.pushCloud.providers.list();
 } catch (error) {
   if (error instanceof AuthenticationError) {
     console.error('Authentication failed:', error.message);

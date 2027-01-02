@@ -181,3 +181,27 @@ tables:
     soft_delete_policy: "soft_delete"
     lifecycle_status: active
     owner: messaging-platform
+  - name: messaging_push_application
+    lifecycle_status: active
+    owner: messaging-platform
+  - name: messaging_push_environment
+    lifecycle_status: active
+    owner: messaging-platform
+  - name: messaging_push_credential
+    lifecycle_status: active
+    owner: messaging-platform
+  - name: messaging_push_provider_account
+    lifecycle_status: active
+    owner: messaging-platform
+  - name: messaging_push_endpoint
+    lifecycle_status: active
+    owner: messaging-platform
+  - name: messaging_push_template
+    lifecycle_status: active
+    owner: messaging-platform
+  - name: messaging_push_receipt
+    lifecycle_status: active
+    owner: messaging-platform
+  - name: messaging_push_usage
+    lifecycle_status: active
+    owner: messaging-platform

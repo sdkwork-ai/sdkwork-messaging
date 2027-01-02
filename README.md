@@ -1,7 +1,7 @@
 # sdkwork-messaging
 repository-kind: application
 
-`sdkwork-messaging` owns the SDKWork messaging system for app-facing notifications, announcements, app push, SMS/email outbound delivery, and verification-code delivery.
+`sdkwork-messaging` owns the SDKWork messaging system for app-facing notifications, announcements, app push, SMS/email outbound delivery, verification-code delivery, and a multi-tenant cloud push product with application/environment isolation, server API keys, device lifecycle, templates, receipts, usage metering, and official provider adapters through `sdkwork-open-libs` (APNs, FCM, Huawei, Honor, Xiaomi, OPPO, vivo, Meizu, Web Push, WNS, Amazon SNS, Aliyun Push).
 
 The workspace contains the TypeScript contracts, SDK ports, service/runtime facade, Rust domain/storage implementation, route manifests, OpenAPI authorities, and generated SDK inputs for those capabilities.
 

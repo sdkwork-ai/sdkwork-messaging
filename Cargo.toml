@@ -63,3 +63,7 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "sync"
 futures = "0.3"
 thiserror = "2"
 sdkwork-open = { path = "../sdkwork-open-libs/crates/sdkwork-open" }
+sdkwork-open-core = { path = "../sdkwork-open-libs/crates/sdkwork-open-core" }
+sdkwork-open-messaging = { path = "../sdkwork-open-libs/crates/sdkwork-open-messaging" }
+sdkwork-open-aliyun = { path = "../sdkwork-open-libs/crates/sdkwork-open-aliyun" }
+sdkwork-open-tencentcloud = { path = "../sdkwork-open-libs/crates/sdkwork-open-tencentcloud" }
